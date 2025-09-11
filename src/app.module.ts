@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { UserModule } from './user/user.module';
 
 // Decorador que define esta clase como un módulo de NestJS
 @Module({
@@ -20,6 +21,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
       autoLoadEntities: true,                     // Carga automáticamente las entidades (modelos)
       synchronize: true,                          // Sincroniza automáticamente el esquema de BD (solo desarrollo)
     }),
+
+    UserModule,
 
   ],
 })

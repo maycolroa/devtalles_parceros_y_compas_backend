@@ -1,6 +1,6 @@
 # Blog Backend
 
-API REST desarrollada con NestJS y PostgreSQL para un sistema de blog.
+API REST desarrollada con NestJS y PostgreSQL para un sistema de blog con autenticación JWT.
 
 ## 🚀 Tecnologías
 
@@ -8,6 +8,9 @@ API REST desarrollada con NestJS y PostgreSQL para un sistema de blog.
 - **TypeScript** - Lenguaje de programación
 - **PostgreSQL** - Base de datos
 - **TypeORM** - ORM para base de datos
+- **JWT** - Autenticación con tokens
+- **Passport** - Middleware de autenticación
+- **bcrypt** - Encriptación de contraseñas
 - **Docker** - Containerización
 
 ## 📋 Requisitos Previos
@@ -47,8 +50,6 @@ docker-compose up -d
 ```bash
 # Desarrollo
 npm run start:dev
-
-
 ```
 
 ## 🐳 Docker
@@ -84,19 +85,75 @@ La base de datos PostgreSQL se ejecuta en Docker y persiste los datos en la carp
 ```
 blog_backend/
 ├── src/
-│   ├── app.module.ts          # Módulo principal de la aplicación
-│   └── main.ts                # Punto de entrada de la aplicación
-├── .env                       # Variables de entorno (NO subir a git)
-├── docker-compose.yml         # Configuración de Docker
-├── package.json              # Dependencias del proyecto
-└── README.md                 # Documentación del proyecto
+│   ├── users/                     # Módulo de usuarios y autenticación
+│   │   ├── decorators/           # Decoradores personalizados
+│   │   │   └── get-user.decorator.ts
+│   │   ├── dto/                  # DTOs para validación
+│   │   │   ├── create-user.dto.ts
+│   │   │   └── login-user.dto.ts
+│   │   ├── entities/             # Entidades de base de datos
+│   │   │   └── user.entity.ts
+│   │   ├── interfaces/           # Interfaces TypeScript
+│   │   │   └── jwt-payload.interface.ts
+│   │   ├── strategies/           # Estrategias de Passport
+│   │   │   └── jwt.strategy.ts
+│   │   ├── user.controller.ts    # Controlador de usuarios
+│   │   ├── user.service.ts       # Servicio de usuarios
+│   │   └── user.module.ts        # Módulo de usuarios
+│   ├── app.module.ts             # Módulo principal de la aplicación
+│   └── main.ts                   # Punto de entrada de la aplicación
+├── .env                          # Variables de entorno (NO subir a git)
+├── docker-compose.yml            # Configuración de Docker
+├── package.json                  # Dependencias del proyecto
+└── README.md                     # Documentación del proyecto
 ```
 
 ## 🚦 API Endpoints
 
 La aplicación estará disponible en: `http://localhost:3000`
 
-*Los endpoints se documentarán conforme se vayan desarrollando*
+### 👤 Autenticación
+
+| Método | Endpoint | Descripción | Autenticación |
+|--------|----------|-------------|---------------|
+| POST | `/users/register` | Registrar nuevo usuario | No |
+| POST | `/users/login` | Iniciar sesión | No |
+| GET | `/users/private` | Ruta privada de prueba | Sí |
+
+### 📝 Formato de Requests
+
+**Registro de usuario:**
+```json
+{
+  "email": "usuario@example.com",
+  "password": "Password123",
+  "fullName": "Nombre Completo"
+}
+```
+
+**Inicio de sesión:**
+```json
+{
+  "email": "usuario@example.com",
+  "password": "Password123"
+}
+```
+
+### 🔑 Autenticación
+
+Para endpoints protegidos, incluir el token JWT en el header:
+```
+Authorization: Bearer tu_token_jwt_aqui
+```
+
+## 🛡️ Validaciones de Contraseña
+
+Las contraseñas deben cumplir con los siguientes requisitos:
+- Mínimo 6 caracteres
+- Máximo 50 caracteres
+- Al menos una letra mayúscula
+- Al menos una letra minúscula
+- Al menos un número
 
 ## 🛠️ Scripts Disponibles
 
@@ -104,10 +161,7 @@ La aplicación estará disponible en: `http://localhost:3000`
 # Desarrollo con hot reload
 npm run start:dev
 
-# Generar módulos con Nest CLI
-npx nest g module <nombre>
-npx nest g controller <nombre>
-npx nest g service <nombre>
+
 ```
 
 ## 📝 Notas de Desarrollo
@@ -115,19 +169,14 @@ npx nest g service <nombre>
 - **Sincronización automática:** TypeORM está configurado con `synchronize: true` para desarrollo. **NUNCA usar en producción.**
 - **Variables de entorno:** Asegúrate de que el archivo `.env` esté en tu `.gitignore`
 - **Volúmenes de Docker:** Los datos de PostgreSQL se guardan en `./postgres/` para persistencia
+- **Tokens JWT:** Los tokens expiran en 2 horas por defecto
+- **Roles de usuario:** Por defecto, los usuarios se crean con rol `['user']`
 
 ## 🔒 Seguridad
 
+- Las contraseñas se encriptan usando bcrypt con salt de 10 rounds
+- Los tokens JWT incluyen solo el ID del usuario
+- Se valida que el usuario esté activo en cada request autenticada
 - El archivo `.env` contiene información sensible y **NO debe subirse al repositorio**
-- En producción, configurar las variables de entorno directamente en el servidor
-
-
-
-## 👥 Contribución
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/nueva-funcionalidad`)
-3. Commit tus cambios (`git commit -m 'Agregar nueva funcionalidad'`)
-4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
-5. Abre un Pull Request
+- En producción, usar un JWT_SECRET fuerte y único
 
