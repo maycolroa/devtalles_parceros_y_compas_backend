@@ -22,7 +22,6 @@ import {
   CreateLikeDto,
   PostsPaginatioDto,
   PostSummaryDto,
-  PostDetailDto,
 } from './dtos';
 import {
   CategoryPaginationDto,
@@ -136,7 +135,7 @@ export class BlogPostsService {
     };
   }
 
-  async findOnePost(id: number): Promise<PostDetailDto> {
+  async findPostById(id: number): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
       relations: ['categories', 'comments', 'likes'],
@@ -149,29 +148,15 @@ export class BlogPostsService {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
 
-    return {
-      id: post.id,
-      title: post.title,
-      slug: post.slug,
-      excerpt: post.excerpt,
-      content: post.content,
-      featuredImage: post.featuredImage,
-      status: post.status,
-      isFeatured: post.isFeatured,
-      viewsCount: post.viewsCount + 1,
-      likesCount: post.likesCount,
-      isActive: post.isActive,
-      commentsCount: post.commentsCount,
-      authorId: post.authorId,
-      categories: post.categories,
-      comments: post.comments.filter((comment) => comment.isActive),
-      publishedAt: post.publishedAt,
-      createdAt: post.createdAt,
-      updatedAt: post.updatedAt,
-    };
+    // Filter out inactive comments
+    if (post.comments) {
+      post.comments = post.comments.filter((comment) => comment.isActive);
+    }
+
+    return post;
   }
 
-  async createPost(createPostDto: CreatePostDto): Promise<PostDetailDto> {
+  async createPost(createPostDto: CreatePostDto): Promise<PostEntity> {
     const { categoryIds, ...postData } = createPostDto;
 
     // Automatically generate slug from title
@@ -215,63 +200,77 @@ export class BlogPostsService {
 
     await this.postRepository.save(post);
 
-    return this.findOnePost(post.id);
+    return this.findPostById(post.id);
   }
 
-  async updatePost(
+  async updatePostById(
     id: number,
     updatePostDto: UpdatePostDto,
-  ): Promise<PostDetailDto> {
+  ): Promise<PostEntity> {
     const { categoryIds, ...postData } = updatePostDto;
 
-    const post = await this.findOnePost(id);
+    // Get the existing post with its current categories
+    const existingPost = await this.findPostById(id);
 
     // Check for unique slug if updating
-    if (postData.slug && postData.slug !== post.slug) {
-      const existingPost = await this.postRepository.findOne({
+    if (postData.slug && postData.slug !== existingPost.slug) {
+      const duplicatePost = await this.postRepository.findOne({
         where: { slug: postData.slug },
       });
 
-      if (existingPost) {
+      if (duplicatePost) {
         throw new BadRequestException(
           `Post with slug '${postData.slug}' already exists`,
         );
       }
     }
 
-    // Update categories if provided
-    if (categoryIds) {
-      const categories = await this.categoryRepository.find({
-        where: categoryIds.map((id) => ({ id, isActive: true })),
-      });
-      if (categories.length !== categoryIds.length) {
-        throw new BadRequestException(
-          'One or more categories not found or inactive',
-        );
+    // Handle categories replacement if categoryIds is provided
+    if (categoryIds !== undefined) {
+      if (categoryIds.length > 0) {
+        // Validate that all categories exist and are active
+        const categories = await this.categoryRepository.find({
+          where: categoryIds.map((categoryId) => ({
+            id: categoryId,
+            isActive: true,
+          })),
+        });
+
+        if (categories.length !== categoryIds.length) {
+          throw new BadRequestException(
+            'One or more categories not found or inactive',
+          );
+        }
+
+        // Replace all existing categories with the new ones
+        existingPost.categories = categories;
+      } else {
+        // If empty array is sent, remove all categories
+        existingPost.categories = [];
       }
-      post.categories = categories;
     }
+    // If categoryIds is undefined, keep existing categories unchanged
 
     // Update post fields
-    Object.assign(post, postData);
+    Object.assign(existingPost, postData);
 
     // If changing status to PUBLISHED and it didn't have publishedAt, set it
-    if (postData.status === PostStatus.PUBLISHED && !post.publishedAt) {
-      post.publishedAt = new Date();
+    if (postData.status === PostStatus.PUBLISHED && !existingPost.publishedAt) {
+      existingPost.publishedAt = new Date();
     }
 
-    // If changing from PUBLISHED to DRAFT, clear publishedAt
+    // If changing from PUBLISHED to another status, clear publishedAt
     if (postData.status && postData.status !== PostStatus.PUBLISHED) {
-      post.publishedAt = null;
+      existingPost.publishedAt = null;
     }
 
-    await this.postRepository.save(post);
+    await this.postRepository.save(existingPost);
 
-    return this.findOnePost(id);
+    return this.findPostById(id);
   }
 
-  async removePost(id: number): Promise<void> {
-    const entity = await this.findOnePost(id);
+  async removePostById(id: number): Promise<void> {
+    const entity = await this.findPostById(id);
 
     entity.isActive = false;
     await this.postRepository.save(entity);
@@ -310,7 +309,7 @@ export class BlogPostsService {
     return { entities, counter };
   }
 
-  async findOneCategory(id: number): Promise<CategoryEntity> {
+  async findCategoryById(id: number): Promise<CategoryEntity> {
     const category = await this.categoryRepository
       .createQueryBuilder('category')
       .leftJoinAndSelect('category.posts', 'post')
@@ -337,7 +336,6 @@ export class BlogPostsService {
   async createCategory(
     createCategoryDto: CreateCategoryDto,
   ): Promise<CategoryEntity> {
-    // Generate slug from name
     const slug = generateSlug(createCategoryDto.name);
 
     // Check that the slug is not duplicated
@@ -359,13 +357,12 @@ export class BlogPostsService {
     return await this.categoryRepository.save(category);
   }
 
-  async updateCategory(
+  async updateCategoryById(
     id: number,
     updateCategoryDto: UpdateCategoryDto,
   ): Promise<CategoryEntity> {
-    const category = await this.findOneCategory(id);
+    const category = await this.findCategoryById(id);
 
-    // If updating the name, regenerate the slug
     if (updateCategoryDto.name) {
       const newSlug = generateSlug(updateCategoryDto.name);
 
@@ -381,18 +378,16 @@ export class BlogPostsService {
           );
         }
 
-        // Update the slug in the category
         category.slug = newSlug;
       }
     }
 
-    // Update other fields
     Object.assign(category, updateCategoryDto);
     return await this.categoryRepository.save(category);
   }
 
-  async removeCategory(id: number): Promise<void> {
-    const entity = await this.findOneCategory(id);
+  async removeCategoryById(id: number): Promise<void> {
+    const entity = await this.findCategoryById(id);
 
     entity.isActive = false;
     await this.categoryRepository.save(entity);

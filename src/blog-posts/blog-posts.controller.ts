@@ -23,9 +23,13 @@ import {
   CreateLikeDto,
   PostsPaginatioDto,
   PostSummaryDto,
-  PostDetailDto,
 } from './dtos';
-import { CategoryEntity, CommentEntity, LikeEntity } from './entities';
+import {
+  CategoryEntity,
+  CommentEntity,
+  LikeEntity,
+  PostEntity,
+} from './entities';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
@@ -61,10 +65,10 @@ export class BlogPostsController {
   }
 
   @Get('categories/:id')
-  async findOneCategory(
+  async findCategoryById(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<CategoryEntity> {
-    return this.blogPostsService.findOneCategory(id);
+    return this.blogPostsService.findCategoryById(id);
   }
 
   @Post('categories')
@@ -80,13 +84,13 @@ export class BlogPostsController {
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCategoryDto: UpdateCategoryDto,
   ): Promise<CategoryEntity> {
-    return this.blogPostsService.updateCategory(id, updateCategoryDto);
+    return this.blogPostsService.updateCategoryById(id, updateCategoryDto);
   }
 
   @Delete('categories/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeCategory(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.blogPostsService.removeCategory(id);
+    return this.blogPostsService.removeCategoryById(id);
   }
 
   // ================================
@@ -112,17 +116,15 @@ export class BlogPostsController {
   }
 
   @Get(':id')
-  async findOnePost(
+  async findPostById(
     @Param('id', ParseIntPipe) id: number,
-  ): Promise<PostDetailDto> {
-    return this.blogPostsService.findOnePost(id);
+  ): Promise<PostEntity> {
+    return this.blogPostsService.findPostById(id);
   }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  async createPost(
-    @Body() createPostDto: CreatePostDto,
-  ): Promise<PostDetailDto> {
+  async createPost(@Body() createPostDto: CreatePostDto): Promise<PostEntity> {
     return this.blogPostsService.createPost(createPostDto);
   }
 
@@ -130,14 +132,14 @@ export class BlogPostsController {
   async updatePost(
     @Param('id', ParseIntPipe) id: number,
     @Body() updatePostDto: UpdatePostDto,
-  ): Promise<PostDetailDto> {
-    return this.blogPostsService.updatePost(id, updatePostDto);
+  ): Promise<PostEntity> {
+    return this.blogPostsService.updatePostById(id, updatePostDto);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removePost(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.blogPostsService.removePost(id);
+    return this.blogPostsService.removePostById(id);
   }
 
   // ================================
