@@ -11,7 +11,7 @@ import {
   IsNumber,
 } from 'class-validator';
 
-import { PostStatus } from '../entities/post-status.enum';
+import { PostStatus } from '../entities';
 
 export class CreatePostDto {
   @IsString()

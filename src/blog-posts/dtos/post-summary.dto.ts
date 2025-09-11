@@ -1,5 +1,4 @@
-import { CategoryEntity } from '../entities/category.entity';
-import { PostStatus } from '../entities/post-status.enum';
+import { CategoryEntity, PostStatus } from '../entities';
 
 export class PostSummaryDto {
   id: number;

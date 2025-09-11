@@ -22,7 +22,7 @@ export class PostEntity {
   @Column({ length: 255 })
   title: string;
 
-  @Column({ length: 255, unique: true })
+  @Column({ length: 500, unique: true })
   slug: string;
 
   @Column({ type: 'text' })

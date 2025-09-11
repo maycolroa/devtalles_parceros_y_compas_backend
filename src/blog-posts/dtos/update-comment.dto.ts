@@ -15,5 +15,5 @@ export class UpdateCommentDto {
 
   @IsOptional()
   @IsBoolean()
-  isActive?: boolean; // Para moderar comentarios
+  isActive?: boolean;
 }
