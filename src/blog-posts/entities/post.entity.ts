@@ -44,6 +44,9 @@ export class PostEntity {
   @Column({ default: false })
   isFeatured: boolean;
 
+  @Column({ default: true })
+  isActive: boolean;
+
   @Column({ default: 0 })
   viewsCount: number;
 

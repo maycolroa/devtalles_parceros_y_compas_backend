@@ -134,7 +134,6 @@ export class BlogPostsController {
     return this.blogPostsService.updatePost(id, updatePostDto);
   }
 
-  // [HERE]
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removePost(@Param('id', ParseIntPipe) id: number): Promise<void> {

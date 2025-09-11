@@ -73,7 +73,8 @@ export class BlogPostsService {
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
-      .addGroupBy('category.id');
+      .addGroupBy('category.id')
+      .where('post.isActive = :isActive', { isActive: true });
 
     if (status) {
       queryBuilder.andWhere('post.status = :status', { status });
@@ -137,7 +138,7 @@ export class BlogPostsService {
 
   async findOnePost(id: number): Promise<PostDetailDto> {
     const post = await this.postRepository.findOne({
-      where: { id },
+      where: { id, isActive: true },
       relations: ['categories', 'comments', 'likes'],
       order: {
         comments: { createdAt: 'DESC' },
@@ -147,11 +148,6 @@ export class BlogPostsService {
     if (!post) {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
-
-    // Increment view counter
-    await this.postRepository.update(id, {
-      viewsCount: post.viewsCount + 1,
-    });
 
     return {
       id: post.id,
@@ -164,6 +160,7 @@ export class BlogPostsService {
       isFeatured: post.isFeatured,
       viewsCount: post.viewsCount + 1,
       likesCount: post.likesCount,
+      isActive: post.isActive,
       commentsCount: post.commentsCount,
       authorId: post.authorId,
       categories: post.categories,
@@ -191,12 +188,16 @@ export class BlogPostsService {
     // Generate unique slug
     const uniqueSlug = await generateUniqueSlug(baseSlug, checkSlugExistence);
 
-    // Check that the categories exist
+    // Check that the categories exist and are active
     let categories: CategoryEntity[] = [];
     if (categoryIds && categoryIds.length > 0) {
-      categories = await this.categoryRepository.findByIds(categoryIds);
+      categories = await this.categoryRepository.find({
+        where: categoryIds.map((id) => ({ id, isActive: true })),
+      });
       if (categories.length !== categoryIds.length) {
-        throw new BadRequestException('One or more categories not found');
+        throw new BadRequestException(
+          'One or more categories not found or inactive',
+        );
       }
     }
 
@@ -240,9 +241,13 @@ export class BlogPostsService {
 
     // Update categories if provided
     if (categoryIds) {
-      const categories = await this.categoryRepository.findByIds(categoryIds);
+      const categories = await this.categoryRepository.find({
+        where: categoryIds.map((id) => ({ id, isActive: true })),
+      });
       if (categories.length !== categoryIds.length) {
-        throw new BadRequestException('One or more categories not found');
+        throw new BadRequestException(
+          'One or more categories not found or inactive',
+        );
       }
       post.categories = categories;
     }
@@ -266,10 +271,10 @@ export class BlogPostsService {
   }
 
   async removePost(id: number): Promise<void> {
-    const result = await this.postRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Post with ID ${id} not found`);
-    }
+    const entity = await this.findOnePost(id);
+
+    entity.isActive = false;
+    await this.postRepository.save(entity);
   }
 
   // ================================
@@ -281,7 +286,9 @@ export class BlogPostsService {
   ): Promise<{ entities: CategoryEntity[]; counter: number }> {
     const { page, limit, name, color } = categoryPaginationDto;
 
-    const queryBuilder = this.categoryRepository.createQueryBuilder('category');
+    const queryBuilder = this.categoryRepository
+      .createQueryBuilder('category')
+      .where('category.isActive = :isActive', { isActive: true });
 
     if (name) {
       queryBuilder.andWhere('category.slug LIKE :name', { name: `%${name}%` });
@@ -308,6 +315,7 @@ export class BlogPostsService {
       .createQueryBuilder('category')
       .leftJoinAndSelect('category.posts', 'post')
       .where('category.id = :id', { id })
+      .andWhere('category.isActive = :isActive', { isActive: true })
       .getOne();
 
     if (!category) {
@@ -355,11 +363,7 @@ export class BlogPostsService {
     id: number,
     updateCategoryDto: UpdateCategoryDto,
   ): Promise<CategoryEntity> {
-    const category = await this.categoryRepository.findOne({ where: { id } });
-
-    if (!category) {
-      throw new NotFoundException(`Category with ID ${id} not found`);
-    }
+    const category = await this.findOneCategory(id);
 
     // If updating the name, regenerate the slug
     if (updateCategoryDto.name) {
@@ -388,10 +392,10 @@ export class BlogPostsService {
   }
 
   async removeCategory(id: number): Promise<void> {
-    const result = await this.categoryRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Category with ID ${id} not found`);
-    }
+    const entity = await this.findOneCategory(id);
+
+    entity.isActive = false;
+    await this.categoryRepository.save(entity);
   }
 
   // ================================

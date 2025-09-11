@@ -6,18 +6,19 @@ export class PostDetailDto {
   id: number;
   title: string;
   slug: string;
-  excerpt?: string; // Cambio de description a excerpt
-  content: string; // Contenido HTML completo
-  featuredImage?: string; // Cambio de thumbnailUrl a featuredImage
-  status: PostStatus; // Cambio de isPublished a status
-  isFeatured: boolean; // Nuevo campo
-  viewsCount: number; // Cambio de viewCount a viewsCount
+  excerpt?: string;
+  content: string;
+  featuredImage?: string;
+  status: PostStatus;
+  isFeatured: boolean;
+  viewsCount: number;
   likesCount: number;
   commentsCount: number;
-  authorId?: number; // Nuevo campo
+  authorId?: number;
   categories: CategoryEntity[];
   comments: CommentEntity[];
-  publishedAt?: Date | null; // Nuevo campo
+  isActive: boolean;
+  publishedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

@@ -26,6 +26,9 @@ export class CategoryEntity {
   @Column({ nullable: true })
   color: string;
 
+  @Column({ default: true })
+  isActive: boolean;
+
   @ManyToMany(() => PostEntity, (post) => post.categories)
   posts: PostEntity[];
 
