@@ -8,8 +8,8 @@ import {
   IsIn,
 } from 'class-validator';
 
-import { PostStatus } from '../entities';
-import { PaginationDto } from '../../common/dtos';
+import { PaginationDto } from '../../../common/dtos';
+import { PostStatus } from '../../entities';
 
 export class PostsPaginatioDto extends PaginationDto {
   @IsOptional()

@@ -14,20 +14,13 @@ import {
   PostStatus,
 } from './entities';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
-import {
-  CreatePostDto,
-  UpdatePostDto,
-  CreateCommentDto,
-  UpdateCommentDto,
-  CreateLikeDto,
-  PostsPaginatioDto,
-  PostSummaryDto,
-} from './dtos';
+import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
   UpdateCategoryDto,
 } from './dtos/categories';
+import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
 
 @Injectable()
 export class BlogPostsService {
@@ -51,7 +44,7 @@ export class BlogPostsService {
 
   async findAllPosts(
     postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
+  ): Promise<{ entities: PostEntity[]; counter: number }> {
     const {
       page,
       limit,
@@ -114,23 +107,7 @@ export class BlogPostsService {
     const entities = await queryBuilder.getMany();
 
     return {
-      entities: entities.map((post) => ({
-        id: post.id,
-        title: post.title,
-        slug: post.slug,
-        excerpt: post.excerpt,
-        featuredImage: post.featuredImage,
-        status: post.status,
-        isFeatured: post.isFeatured,
-        viewsCount: post.viewsCount,
-        likesCount: post.likesCount,
-        commentsCount: post.commentsCount,
-        authorId: post.authorId,
-        categories: post.categories,
-        publishedAt: post.publishedAt,
-        createdAt: post.createdAt,
-        updatedAt: post.updatedAt,
-      })),
+      entities,
       counter,
     };
   }

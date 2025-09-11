@@ -10,8 +10,7 @@ import {
   MinLength,
   IsNumber,
 } from 'class-validator';
-
-import { PostStatus } from '../entities';
+import { PostStatus } from '../../entities';
 
 export class CreatePostDto {
   @IsString()

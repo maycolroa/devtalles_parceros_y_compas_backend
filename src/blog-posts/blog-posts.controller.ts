@@ -15,15 +15,7 @@ import {
 } from '@nestjs/common';
 
 import { BlogPostsService } from './blog-posts.service';
-import {
-  CreatePostDto,
-  UpdatePostDto,
-  CreateCommentDto,
-  UpdateCommentDto,
-  CreateLikeDto,
-  PostsPaginatioDto,
-  PostSummaryDto,
-} from './dtos';
+import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
 import {
   CategoryEntity,
   CommentEntity,
@@ -36,6 +28,7 @@ import {
   UpdateCategoryDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
+import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
 
 @Controller('posts')
 export class BlogPostsController {
@@ -100,7 +93,7 @@ export class BlogPostsController {
   @Get()
   async findAllPosts(
     @Query() postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<IBaseResponse<PostSummaryDto[]>> {
+  ): Promise<IBaseResponse<PostEntity[]>> {
     const { entities, counter } =
       await this.blogPostsService.findAllPosts(postsPaginatioDto);
 
