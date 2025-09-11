@@ -12,8 +12,7 @@ import {
 import { CategoryEntity } from './category.entity';
 import { LikeEntity } from './like.entity';
 import { CommentEntity } from './comment.entity';
-import { PostStatus } from './post-status.enum';
-
+import { PostStatus } from '../enums';
 @Entity('posts')
 export class PostEntity {
   @PrimaryGeneratedColumn()

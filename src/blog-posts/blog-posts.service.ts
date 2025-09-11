@@ -11,7 +11,6 @@ import {
   CategoryEntity,
   CommentEntity,
   LikeEntity,
-  PostStatus,
 } from './entities';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
 import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
@@ -21,6 +20,7 @@ import {
   UpdateCategoryDto,
 } from './dtos/categories';
 import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
+import { PostStatus } from './enums';
 
 @Injectable()
 export class BlogPostsService {

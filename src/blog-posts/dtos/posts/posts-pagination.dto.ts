@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 
 import { PaginationDto } from '../../../common/dtos';
-import { PostStatus } from '../../entities';
+import { PostStatus } from '../../enums';
 
 export class PostsPaginatioDto extends PaginationDto {
   @IsOptional()
