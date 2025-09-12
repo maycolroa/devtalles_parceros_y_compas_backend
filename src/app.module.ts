@@ -2,7 +2,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
 import { BlogPostsModule } from './blog-posts/blog-posts.module';
+import { SeedModule } from './seed/seed.module';
 
 // Decorador que define esta clase como un módulo de NestJS
 @Module({
@@ -24,6 +26,7 @@ import { BlogPostsModule } from './blog-posts/blog-posts.module';
     }),
 
     BlogPostsModule,
+    SeedModule,
   ],
 })
 // Clase principal del módulo de la aplicación
