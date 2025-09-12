@@ -1,5 +1,4 @@
-import { IsString, IsNumber, MaxLength, MinLength } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, MaxLength, MinLength } from 'class-validator';
 
 export class CreateCommentDto {
   @IsString()
@@ -10,9 +9,5 @@ export class CreateCommentDto {
   @IsString()
   @MinLength(2)
   @MaxLength(100)
-  user: string; // Nombre del usuario que comenta
-
-  @IsNumber()
-  @Type(() => Number)
-  postId: number;
+  user: string;
 }

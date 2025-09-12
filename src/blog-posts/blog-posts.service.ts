@@ -186,7 +186,6 @@ export class BlogPostsService {
   ): Promise<PostEntity> {
     const { categoryIds, ...postData } = updatePostDto;
 
-    // Get the existing post with its current categories
     const existingPost = await this.findPostById(id);
 
     // Check for unique slug if updating
@@ -202,7 +201,6 @@ export class BlogPostsService {
       }
     }
 
-    // Handle categories replacement if categoryIds is provided
     if (categoryIds !== undefined) {
       if (categoryIds.length > 0) {
         // Validate that all categories exist and are active
@@ -219,16 +217,12 @@ export class BlogPostsService {
           );
         }
 
-        // Replace all existing categories with the new ones
         existingPost.categories = categories;
       } else {
-        // If empty array is sent, remove all categories
         existingPost.categories = [];
       }
     }
-    // If categoryIds is undefined, keep existing categories unchanged
 
-    // Update post fields
     Object.assign(existingPost, postData);
 
     // If changing status to PUBLISHED and it didn't have publishedAt, set it
@@ -298,7 +292,6 @@ export class BlogPostsService {
       throw new NotFoundException(`Category with ID ${id} not found`);
     }
 
-    // Remove categories from each post to avoid circular references
     if (category.posts) {
       category.posts = category.posts.map((post) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -375,42 +368,53 @@ export class BlogPostsService {
   // ================================
 
   async createComment(
+    postId: number,
     createCommentDto: CreateCommentDto,
   ): Promise<CommentEntity> {
-    const { postId, ...commentData } = createCommentDto;
-
-    const post = await this.postRepository.findOne({ where: { id: postId } });
-    if (!post) {
-      throw new NotFoundException(`Post with ID ${postId} not found`);
-    }
+    const post = await this.findPostById(postId);
 
     const comment = this.commentRepository.create({
-      ...commentData,
+      ...createCommentDto,
       post,
     });
 
-    return await this.commentRepository.save(comment);
+    const savedComment = await this.commentRepository.save(comment);
+
+    return {
+      id: savedComment.id,
+      content: savedComment.content,
+      user: savedComment.user,
+      isActive: savedComment.isActive,
+      createdAt: savedComment.createdAt,
+      updatedAt: savedComment.updatedAt,
+    } as CommentEntity;
+  }
+
+  async findCommentById(id: number): Promise<CommentEntity> {
+    const comment = await this.commentRepository.findOne({
+      where: { id, isActive: true },
+    });
+
+    if (!comment) {
+      throw new NotFoundException(`Comment with ID ${id} not found`);
+    }
+
+    return comment;
   }
 
   async updateComment(
     id: number,
     updateCommentDto: UpdateCommentDto,
   ): Promise<CommentEntity> {
-    const comment = await this.commentRepository.findOne({ where: { id } });
-
-    if (!comment) {
-      throw new NotFoundException(`Comment with ID ${id} not found`);
-    }
-
-    Object.assign(comment, updateCommentDto);
-    return await this.commentRepository.save(comment);
+    const entity = await this.findCommentById(id);
+    Object.assign(entity, updateCommentDto);
+    return await this.commentRepository.save(entity);
   }
 
   async removeComment(id: number): Promise<void> {
-    const result = await this.commentRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Comment with ID ${id} not found`);
-    }
+    const entity = await this.findCommentById(id);
+    entity.isActive = false;
+    await this.commentRepository.save(entity);
   }
 
   // ================================
@@ -420,10 +424,7 @@ export class BlogPostsService {
   async createLike(createLikeDto: CreateLikeDto): Promise<LikeEntity> {
     const { postId, ...likeData } = createLikeDto;
 
-    const post = await this.postRepository.findOne({ where: { id: postId } });
-    if (!post) {
-      throw new NotFoundException(`Post with ID ${postId} not found`);
-    }
+    const post = await this.findPostById(postId);
 
     // Check if a like from the same user/IP already exists
     const existingLike = await this.likeRepository.findOne({
@@ -443,13 +444,6 @@ export class BlogPostsService {
     });
 
     return await this.likeRepository.save(like);
-  }
-
-  async removeLike(id: number): Promise<void> {
-    const result = await this.likeRepository.delete(id);
-    if (result.affected === 0) {
-      throw new NotFoundException(`Like with ID ${id} not found`);
-    }
   }
 
   async removeLikeByUserOrIp(

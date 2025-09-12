@@ -18,7 +18,7 @@ export class LikeEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ length: 100 })
+  @Column({ length: 100, nullable: true })
   user: string;
 
   @Column({ nullable: true })

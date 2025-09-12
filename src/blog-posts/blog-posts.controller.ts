@@ -138,17 +138,15 @@ export class BlogPostsController {
   // ================================
   // COMMENTS ENDPOINTS
   // ================================
-
-  // [PEND]
-  @Post('comments')
+  @Post(':id/comments')
   @HttpCode(HttpStatus.CREATED)
   async createComment(
+    @Param('id', ParseIntPipe) postId: number,
     @Body() createCommentDto: CreateCommentDto,
   ): Promise<CommentEntity> {
-    return this.blogPostsService.createComment(createCommentDto);
+    return this.blogPostsService.createComment(postId, createCommentDto);
   }
 
-  // [PEND]
   @Patch('comments/:id')
   async updateComment(
     @Param('id', ParseIntPipe) id: number,
@@ -157,7 +155,6 @@ export class BlogPostsController {
     return this.blogPostsService.updateComment(id, updateCommentDto);
   }
 
-  // [PEND]
   @Delete('comments/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeComment(@Param('id', ParseIntPipe) id: number): Promise<void> {
@@ -167,7 +164,6 @@ export class BlogPostsController {
   // ================================
   // LIKES ENDPOINTS
   // ================================
-  // [PEND]
   @Post(':id/like')
   async likePost(
     @Param('id', ParseIntPipe) postId: number,
@@ -179,16 +175,14 @@ export class BlogPostsController {
       postId,
       ipAddress,
       userAgent,
-      isAnonymous: !createLikeDto.user,
+      isAnonymous: !createLikeDto?.user,
       ...createLikeDto,
     };
 
     return this.blogPostsService.createLike(likeData);
   }
 
-  // [PEND]
-  @Delete(':id/unlike')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post(':id/unlike')
   async unlikePost(
     @Param('id', ParseIntPipe) postId: number,
     @Body() body: { user?: string },
@@ -196,15 +190,8 @@ export class BlogPostsController {
   ): Promise<void> {
     return this.blogPostsService.removeLikeByUserOrIp(
       postId,
-      body.user,
+      body?.user,
       ipAddress,
     );
-  }
-
-  // [PEND]
-  @Delete('likes/:id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  async removeLike(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.blogPostsService.removeLike(id);
   }
 }
