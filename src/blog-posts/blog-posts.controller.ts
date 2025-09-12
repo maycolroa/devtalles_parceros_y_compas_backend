@@ -26,6 +26,7 @@ import {
   CategoryPaginationDto,
   CreateCategoryDto,
   UpdateCategoryDto,
+  CategoryPostsPaginationDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
 import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
@@ -62,6 +63,28 @@ export class BlogPostsController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<CategoryEntity> {
     return this.blogPostsService.findCategoryById(id);
+  }
+
+  @Get('categories/:id/posts')
+  async findPostsByCategory(
+    @Param('id', ParseIntPipe) categoryId: number,
+    @Query() paginationDto: CategoryPostsPaginationDto,
+  ): Promise<IBaseResponse<PostEntity[]>> {
+    const { entities, counter } =
+      await this.blogPostsService.findPostsByCategoryId(
+        categoryId,
+        paginationDto,
+      );
+
+    return {
+      data: entities,
+      meta: {
+        pagination: {
+          page: paginationDto.page,
+          lastPage: Math.ceil(counter / paginationDto.limit),
+        },
+      },
+    };
   }
 
   @Post('categories')

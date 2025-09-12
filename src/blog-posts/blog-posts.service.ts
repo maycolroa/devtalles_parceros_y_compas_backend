@@ -18,6 +18,7 @@ import {
   CategoryPaginationDto,
   CreateCategoryDto,
   UpdateCategoryDto,
+  CategoryPostsPaginationDto,
 } from './dtos/categories';
 import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
 import { PostStatus } from './enums';
@@ -281,26 +282,86 @@ export class BlogPostsService {
   }
 
   async findCategoryById(id: number): Promise<CategoryEntity> {
-    const category = await this.categoryRepository
-      .createQueryBuilder('category')
-      .leftJoinAndSelect('category.posts', 'post')
-      .where('category.id = :id', { id })
-      .andWhere('category.isActive = :isActive', { isActive: true })
-      .getOne();
+    const category = await this.categoryRepository.findOne({
+      where: { id, isActive: true },
+    });
 
     if (!category) {
       throw new NotFoundException(`Category with ID ${id} not found`);
     }
 
-    if (category.posts) {
-      category.posts = category.posts.map((post) => {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { categories, ...postWithoutCategories } = post;
-        return postWithoutCategories as PostEntity;
+    return category;
+  }
+
+  async findPostsByCategoryId(
+    categoryId: number,
+    paginationDto: CategoryPostsPaginationDto,
+  ): Promise<{ entities: PostEntity[]; counter: number }> {
+    // First verify that the category exists
+    await this.findCategoryById(categoryId);
+
+    const {
+      page = 1,
+      limit = 10,
+      search,
+      sortBy = 'createdAt',
+      sortOrder = 'DESC',
+      status,
+      isFeatured,
+      authorId,
+    } = paginationDto;
+
+    const queryBuilder = this.postRepository
+      .createQueryBuilder('post')
+      .leftJoinAndSelect('post.categories', 'category')
+      .leftJoin('post.likes', 'likes')
+      .leftJoin('post.comments', 'comments')
+      .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
+      .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
+      .groupBy('post.id')
+      .addGroupBy('category.id')
+      .where('post.isActive = :isActive', { isActive: true })
+      .andWhere('category.id = :categoryId', { categoryId });
+
+    // Status filtering (default to published if not specified)
+    if (status) {
+      queryBuilder.andWhere('post.status = :status', { status });
+    } else {
+      queryBuilder.andWhere('post.status = :status', {
+        status: PostStatus.PUBLISHED,
       });
     }
 
-    return category;
+    // Optional filters
+    if (isFeatured !== undefined) {
+      queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
+    }
+
+    if (authorId) {
+      queryBuilder.andWhere('post.authorId = :authorId', { authorId });
+    }
+
+    if (search) {
+      queryBuilder.andWhere(
+        '(post.title ILIKE :search OR post.excerpt ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    // Sorting
+    queryBuilder.orderBy(`post.${sortBy}`, sortOrder);
+
+    const counter = await queryBuilder.getCount();
+
+    // Pagination
+    queryBuilder.skip((page - 1) * limit).take(limit);
+
+    const entities = await queryBuilder.getMany();
+
+    return {
+      entities,
+      counter,
+    };
   }
 
   async createCategory(
