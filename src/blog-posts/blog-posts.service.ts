@@ -72,7 +72,6 @@ export class BlogPostsService {
     if (status) {
       queryBuilder.andWhere('post.status = :status', { status });
     } else {
-      // By default only show published posts
       queryBuilder.andWhere('post.status = :status', {
         status: PostStatus.PUBLISHED,
       });
@@ -126,7 +125,6 @@ export class BlogPostsService {
       throw new NotFoundException(`Post with ID ${id} not found`);
     }
 
-    // Filter out inactive comments
     if (post.comments) {
       post.comments = post.comments.filter((comment) => comment.isActive);
     }
@@ -137,10 +135,8 @@ export class BlogPostsService {
   async createPost(createPostDto: CreatePostDto): Promise<PostEntity> {
     const { categoryIds, ...postData } = createPostDto;
 
-    // Automatically generate slug from title
     const baseSlug = generateSlug(postData.title);
 
-    // Function to check if the slug exists
     const checkSlugExistence = async (slug: string): Promise<boolean> => {
       const existingPost = await this.postRepository.findOne({
         where: { slug },
@@ -148,10 +144,8 @@ export class BlogPostsService {
       return !!existingPost;
     };
 
-    // Generate unique slug
     const uniqueSlug = await generateUniqueSlug(baseSlug, checkSlugExistence);
 
-    // Check that the categories exist and are active
     let categories: CategoryEntity[] = [];
     if (categoryIds && categoryIds.length > 0) {
       categories = await this.categoryRepository.find({
@@ -164,7 +158,6 @@ export class BlogPostsService {
       }
     }
 
-    // If the status is PUBLISHED, set publishedAt automatically
     const postToCreate = {
       ...postData,
       slug: uniqueSlug,
@@ -189,7 +182,6 @@ export class BlogPostsService {
 
     const existingPost = await this.findPostById(id);
 
-    // Check for unique slug if updating
     if (postData.slug && postData.slug !== existingPost.slug) {
       const duplicatePost = await this.postRepository.findOne({
         where: { slug: postData.slug },
@@ -204,7 +196,6 @@ export class BlogPostsService {
 
     if (categoryIds !== undefined) {
       if (categoryIds.length > 0) {
-        // Validate that all categories exist and are active
         const categories = await this.categoryRepository.find({
           where: categoryIds.map((categoryId) => ({
             id: categoryId,
@@ -226,13 +217,34 @@ export class BlogPostsService {
 
     Object.assign(existingPost, postData);
 
-    // If changing status to PUBLISHED and it didn't have publishedAt, set it
     if (postData.status === PostStatus.PUBLISHED && !existingPost.publishedAt) {
       existingPost.publishedAt = new Date();
     }
 
-    // If changing from PUBLISHED to another status, clear publishedAt
     if (postData.status && postData.status !== PostStatus.PUBLISHED) {
+      existingPost.publishedAt = null;
+    }
+
+    await this.postRepository.save(existingPost);
+
+    return this.findPostById(id);
+  }
+
+  async updatePostStatus(
+    id: number,
+    newStatus: PostStatus,
+  ): Promise<PostEntity> {
+    const existingPost = await this.findPostById(id);
+
+    const previousStatus = existingPost.status;
+    existingPost.status = newStatus;
+
+    if (newStatus === PostStatus.PUBLISHED && !existingPost.publishedAt) {
+      existingPost.publishedAt = new Date();
+    } else if (
+      newStatus !== PostStatus.PUBLISHED &&
+      previousStatus === PostStatus.PUBLISHED
+    ) {
       existingPost.publishedAt = null;
     }
 
@@ -297,7 +309,6 @@ export class BlogPostsService {
     categoryId: number,
     paginationDto: CategoryPostsPaginationDto,
   ): Promise<{ entities: PostEntity[]; counter: number }> {
-    // First verify that the category exists
     await this.findCategoryById(categoryId);
 
     const {
@@ -323,7 +334,6 @@ export class BlogPostsService {
       .where('post.isActive = :isActive', { isActive: true })
       .andWhere('category.id = :categoryId', { categoryId });
 
-    // Status filtering (default to published if not specified)
     if (status) {
       queryBuilder.andWhere('post.status = :status', { status });
     } else {
@@ -332,7 +342,6 @@ export class BlogPostsService {
       });
     }
 
-    // Optional filters
     if (isFeatured !== undefined) {
       queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
     }
@@ -369,7 +378,6 @@ export class BlogPostsService {
   ): Promise<CategoryEntity> {
     const slug = generateSlug(createCategoryDto.name);
 
-    // Check that the slug is not duplicated
     const existingCategory = await this.categoryRepository.findOne({
       where: { slug },
     });
@@ -397,7 +405,6 @@ export class BlogPostsService {
     if (updateCategoryDto.name) {
       const newSlug = generateSlug(updateCategoryDto.name);
 
-      // Only check for unique slug if it's different from the current one
       if (newSlug !== category.slug) {
         const existingCategory = await this.categoryRepository.findOne({
           where: { slug: newSlug },
@@ -487,7 +494,6 @@ export class BlogPostsService {
 
     const post = await this.findPostById(postId);
 
-    // Check if a like from the same user/IP already exists
     const existingLike = await this.likeRepository.findOne({
       where: [
         { user: likeData.user, post: { id: postId } },

@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { BlogPostsModule } from './blog-posts/blog-posts.module';
 import { SeedModule } from './seed/seed.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 // Decorador que define esta clase como un módulo de NestJS
 @Module({
@@ -25,8 +26,9 @@ import { SeedModule } from './seed/seed.module';
       logging: false, // Desactiva logs SQL en producción
     }),
 
-    BlogPostsModule,
     SeedModule,
+    BlogPostsModule,
+    DashboardModule,
   ],
 })
 // Clase principal del módulo de la aplicación

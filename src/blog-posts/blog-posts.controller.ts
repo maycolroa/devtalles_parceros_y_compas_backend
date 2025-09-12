@@ -13,6 +13,7 @@ import {
   Ip,
   Headers,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 
 import { BlogPostsService } from './blog-posts.service';
 import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
@@ -29,8 +30,14 @@ import {
   CategoryPostsPaginationDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
-import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
+import {
+  CreatePostDto,
+  PostsPaginatioDto,
+  UpdatePostDto,
+  UpdatePostStatusDto,
+} from './dtos/posts';
 
+@ApiTags('Posts')
 @Controller('posts')
 export class BlogPostsController {
   constructor(private readonly blogPostsService: BlogPostsService) {}
@@ -150,6 +157,40 @@ export class BlogPostsController {
     @Body() updatePostDto: UpdatePostDto,
   ): Promise<PostEntity> {
     return this.blogPostsService.updatePostById(id, updatePostDto);
+  }
+
+  @Patch(':id/status')
+  @ApiOperation({
+    summary: 'Cambiar el status de un post',
+    description:
+      'Cambia el status de un post específico. El campo publishedAt se maneja automáticamente.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'ID del post',
+    example: 1,
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Status del post actualizado exitosamente',
+    type: PostEntity,
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Post no encontrado',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Datos de entrada inválidos',
+  })
+  async updatePostStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updatePostStatusDto: UpdatePostStatusDto,
+  ): Promise<PostEntity> {
+    return this.blogPostsService.updatePostStatus(
+      id,
+      updatePostStatusDto.status,
+    );
   }
 
   @Delete(':id')
