@@ -26,15 +26,12 @@ import { DashboardModule } from './dashboard/dashboard.module';
       synchronize: true, // Sincroniza automáticamente el esquema de BD (solo desarrollo)
       logging: false, // Desactiva logs SQL en producción
     }),
-
-<<<<<<< HEAD
+    // Importación de otros módulos de la aplicación
     UserModule,
-
-=======
     SeedModule,
     BlogPostsModule,
     DashboardModule,
->>>>>>> feat/posts
+
   ],
 })
 // Clase principal del módulo de la aplicación

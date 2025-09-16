@@ -11,7 +11,6 @@ async function bootstrap() {
     origin: [
       'http://localhost:5173', // URL de tu frontend Vue.js (desarrollo con Vite)
       'http://localhost:8080', // URL de tu frontend Vue.js (Docker)
-      /https:\/\/.*\.wonderfulforest-8ce3582b\.brazilsouth\.azurecontainerapps\.io$/,
       '*', // ← SOLO PARA TESTING - NUNCA EN PRODUCCIÓN
     ],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
@@ -37,9 +36,6 @@ async function bootstrap() {
   logger.log('🌐 CORS configurado para:');
   logger.log('- http://localhost:5173');
   logger.log('- http://localhost:8080');
-  logger.log(
-    '- https://siniestros-frontend.wonderfulforest-8ce3582b.brazilsouth.azurecontainerapps.io',
-  );
   logger.log(
     '📋 Headers permitidos: Content-Type, Authorization, Accept, Origin, X-Requested-With, Cache-Control, Pragma, Expires, If-Modified-Since, If-None-Match',
   );
