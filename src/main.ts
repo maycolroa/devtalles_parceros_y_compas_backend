@@ -1,4 +1,6 @@
 import { NestFactory } from '@nestjs/core';
+import { ValidationPipe } from '@nestjs/common';
+
 import { AppModule } from './app.module';
 import { Logger } from '@nestjs/common/services/logger.service';
 
@@ -9,8 +11,6 @@ async function bootstrap() {
     origin: [
       'http://localhost:5173', // URL de tu frontend Vue.js (desarrollo con Vite)
       'http://localhost:8080', // URL de tu frontend Vue.js (Docker)
-      'https://siniestros-frontend.wonderfulforest-8ce3582b.brazilsouth.azurecontainerapps.io', // URL de Azure Frontend
-      // Permitir también wildcards para subdominios de Azure (opcional)
       /https:\/\/.*\.wonderfulforest-8ce3582b\.brazilsouth\.azurecontainerapps\.io$/,
       '*', // ← SOLO PARA TESTING - NUNCA EN PRODUCCIÓN
     ],
@@ -43,6 +43,7 @@ async function bootstrap() {
   logger.log(
     '📋 Headers permitidos: Content-Type, Authorization, Accept, Origin, X-Requested-With, Cache-Control, Pragma, Expires, If-Modified-Since, If-None-Match',
   );
+
   await app.listen(process.env.PORT ?? 3000);
 }
-bootstrap();
+void bootstrap();

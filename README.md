@@ -22,18 +22,21 @@ API REST desarrollada con NestJS y PostgreSQL para un sistema de blog con autent
 ## ⚙️ Configuración del Proyecto
 
 ### 1. Clonar el repositorio
+
 ```bash
 git clone <url-del-repositorio>
 cd blog_backend
 ```
 
 ### 2. Instalar dependencias
+
 ```bash
 npm install
 npm i -g @nestjs/cli
 ```
 
 ### 3. Configurar variables de entorno
+
 Crear un archivo `.env` en la raíz del proyecto con las siguientes variables:
 
 ```bash
@@ -42,11 +45,13 @@ Crear un archivo `.env` en la raíz del proyecto con las siguientes variables:
 ```
 
 ### 4. Levantar la base de datos con Docker
+
 ```bash
 docker-compose up -d
 ```
 
 ### 5. Ejecutar la aplicación
+
 ```bash
 # Desarrollo
 npm run start:dev
@@ -75,6 +80,7 @@ docker-compose down -v
 La base de datos PostgreSQL se ejecuta en Docker y persiste los datos en la carpeta `./postgres`.
 
 **Configuración:**
+
 - **Puerto:** 5432
 - **Base de datos:** blog
 - **Usuario:** postgres
@@ -112,6 +118,7 @@ blog_backend/
 
 La aplicación estará disponible en: `http://localhost:3000`
 
+<<<<<<< HEAD
 ### 👤 Autenticación
 
 | Método | Endpoint | Descripción | Autenticación |
@@ -154,6 +161,9 @@ Las contraseñas deben cumplir con los siguientes requisitos:
 - Al menos una letra mayúscula
 - Al menos una letra minúscula
 - Al menos un número
+=======
+_Los endpoints se documentarán conforme se vayan desarrollando_
+>>>>>>> feat/posts
 
 ## 🛠️ Scripts Disponibles
 
@@ -178,5 +188,40 @@ npm run start:dev
 - Los tokens JWT incluyen solo el ID del usuario
 - Se valida que el usuario esté activo en cada request autenticada
 - El archivo `.env` contiene información sensible y **NO debe subirse al repositorio**
+<<<<<<< HEAD
 - En producción, usar un JWT_SECRET fuerte y único
 
+=======
+- En producción, configurar las variables de entorno directamente en el servidor
+
+## 🌱 Seeds (Datos de Prueba)
+
+El proyecto incluye un módulo de seeds para poblar la base de datos con datos de ejemplo útiles para desarrollo y testing.
+
+### Ejecutar Seeds
+
+```bash
+# Ejecutar todos los seeds (crea categorías, posts, comentarios y likes)
+curl -X POST http://localhost:3000/seed
+
+# Limpiar toda la base de datos
+curl -X DELETE http://localhost:3000/seed
+```
+
+### Datos incluidos en los seeds:
+
+- **6 Categorías**: Tecnología, Programación, JavaScript, NestJS, TypeScript, Base de Datos
+- **5 Posts**: Artículos sobre NestJS, PostgreSQL vs MySQL, TypeScript, comparación de frameworks y Docker
+- **6 Comentarios**: Comentarios de ejemplo en los posts
+- **8 Likes**: Likes distribuidos entre los posts
+
+**⚠️ Importante**: Los seeds están diseñados solo para desarrollo. Limpian completamente la base de datos antes de insertar nuevos datos.
+
+## 👥 Contribución
+
+1. Fork el proyecto
+2. Crea una rama para tu feature (`git checkout -b feature/nueva-funcionalidad`)
+3. Commit tus cambios (`git commit -m 'Agregar nueva funcionalidad'`)
+4. Push a la rama (`git push origin feature/nueva-funcionalidad`)
+5. Abre un Pull Request
+>>>>>>> feat/posts
