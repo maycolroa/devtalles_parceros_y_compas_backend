@@ -7,12 +7,17 @@ import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { DiscordStrategy } from './strategies/discord.strategy'; // ← NUEVA IMPORTACIÓN
 
 @Module({
   // Controladores del módulo
   controllers: [UsersController],
   // Servicios y estrategias disponibles
-  providers: [UsersService, JwtStrategy],
+  providers: [
+    UsersService, 
+    JwtStrategy, 
+    DiscordStrategy // ← NUEVA ESTRATEGIA AGREGADA
+  ],
   imports: [
     ConfigModule,
     // Registro de la entidad User para TypeORM
