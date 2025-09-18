@@ -13,34 +13,30 @@ import { DiscordStrategy } from './strategies/discord.strategy'; // ← NUEVA IM
   // Controladores del módulo
   controllers: [UsersController],
   // Servicios y estrategias disponibles
-  providers: [
-    UsersService, 
-    JwtStrategy, 
-    DiscordStrategy // ← NUEVA ESTRATEGIA AGREGADA
-  ],
+  providers: [UsersService, JwtStrategy, DiscordStrategy],
   imports: [
     ConfigModule,
     // Registro de la entidad User para TypeORM
     TypeOrmModule.forFeature([User]),
     // Configuración de Passport con JWT como estrategia por defecto
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    
+
     // Configuración asíncrona de JWT
     JwtModule.registerAsync({
-      imports: [ConfigModule], 
+      imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => { 
+      useFactory: (configService: ConfigService) => {
         return {
           // Secreto JWT desde variables de entorno
-          secret: configService.getOrThrow('JWT_SECRET'), 
+          secret: configService.getOrThrow('JWT_SECRET'),
           signOptions: {
-            expiresIn: '2h' // Los tokens expiran en 2 horas
-          }
-        }
-      }
-    })
+            expiresIn: '2h', // Los tokens expiran en 2 horas
+          },
+        };
+      },
+    }),
   ],
   // Módulos y servicios exportados para uso en otros módulos
-  exports: [TypeOrmModule, JwtStrategy, PassportModule, JwtModule]
+  exports: [TypeOrmModule, JwtStrategy, PassportModule, JwtModule],
 })
 export class UserModule {}

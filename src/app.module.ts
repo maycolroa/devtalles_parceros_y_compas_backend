@@ -2,8 +2,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { UserModule } from './user/user.module';
 
+import { UserModule } from './user/user.module';
 import { BlogPostsModule } from './blog-posts/blog-posts.module';
 import { SeedModule } from './seed/seed.module';
 import { DashboardModule } from './dashboard/dashboard.module';
@@ -31,7 +31,6 @@ import { DashboardModule } from './dashboard/dashboard.module';
     SeedModule,
     BlogPostsModule,
     DashboardModule,
-
   ],
 })
 // Clase principal del módulo de la aplicación
