@@ -2,6 +2,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { UserModule } from './user/user.module';
 
 import { BlogPostsModule } from './blog-posts/blog-posts.module';
 import { SeedModule } from './seed/seed.module';
@@ -25,10 +26,12 @@ import { DashboardModule } from './dashboard/dashboard.module';
       synchronize: true, // Sincroniza automáticamente el esquema de BD (solo desarrollo)
       logging: false, // Desactiva logs SQL en producción
     }),
-
+    // Importación de otros módulos de la aplicación
+    UserModule,
     SeedModule,
     BlogPostsModule,
     DashboardModule,
+
   ],
 })
 // Clase principal del módulo de la aplicación
