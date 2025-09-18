@@ -30,6 +30,8 @@ import {
   CategoryPostsPaginationDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
+import { UseGuards, Request } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import {
   CreatePostDto,
   PostsPaginatioDto,
@@ -58,8 +60,8 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: categoryPaginationDto.page,
-          lastPage: Math.ceil(counter / categoryPaginationDto.limit),
+          page: categoryPaginationDto.page || 1,
+          lastPage: Math.ceil(counter / (categoryPaginationDto.limit || 10)),
         },
       },
     };
@@ -87,8 +89,8 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: paginationDto.page,
-          lastPage: Math.ceil(counter / paginationDto.limit),
+          page: paginationDto.page || 1,
+          lastPage: Math.ceil(counter / (paginationDto.limit || 10)),
         },
       },
     };
@@ -131,8 +133,8 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: postsPaginatioDto.page,
-          lastPage: Math.ceil(counter / postsPaginatioDto.limit),
+          page: postsPaginatioDto.page || 1,
+          lastPage: Math.ceil(counter / (postsPaginatioDto.limit || 10)),
         },
       },
     };
@@ -204,11 +206,17 @@ export class BlogPostsController {
   // ================================
   @Post(':id/comments')
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(AuthGuard('jwt'))
   async createComment(
     @Param('id', ParseIntPipe) postId: number,
     @Body() createCommentDto: CreateCommentDto,
+    @Request() req,
   ): Promise<CommentEntity> {
-    return this.blogPostsService.createComment(postId, createCommentDto);
+    return this.blogPostsService.createComment(
+      postId,
+      createCommentDto,
+      req.user.id, // req.user es el objeto User completo de tu strategy
+    );
   }
 
   @Patch('comments/:id')
