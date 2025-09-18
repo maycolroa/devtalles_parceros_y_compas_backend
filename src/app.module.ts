@@ -1,4 +1,3 @@
-// Importamos los decoradores y módulos necesarios de NestJS
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';

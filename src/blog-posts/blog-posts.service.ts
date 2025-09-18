@@ -22,6 +22,7 @@ import {
 } from './dtos/categories';
 import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
 import { PostStatus } from './enums';
+import { User } from '../user/entities/user.entity';
 
 @Injectable()
 export class BlogPostsService {
@@ -132,8 +133,13 @@ export class BlogPostsService {
     return post;
   }
 
-  async createPost(createPostDto: CreatePostDto): Promise<PostEntity> {
+  async createPost(
+    createPostDto: CreatePostDto,
+    user: User,
+  ): Promise<PostEntity> {
     const { categoryIds, ...postData } = createPostDto;
+
+    console.log(user);
 
     const baseSlug = generateSlug(postData.title);
 

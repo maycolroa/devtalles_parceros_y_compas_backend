@@ -12,8 +12,10 @@ import {
   HttpStatus,
   Ip,
   Headers,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 
 import { BlogPostsService } from './blog-posts.service';
 import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
@@ -36,6 +38,8 @@ import {
   UpdatePostDto,
   UpdatePostStatusDto,
 } from './dtos/posts';
+import { GetUser } from '../user/decorators/get-user.decorator';
+import { User } from '../user/entities/user.entity';
 
 @ApiTags('Posts')
 @Controller('posts')
@@ -146,9 +150,15 @@ export class BlogPostsController {
   }
 
   @Post()
+  @UseGuards(AuthGuard())
   @HttpCode(HttpStatus.CREATED)
-  async createPost(@Body() createPostDto: CreatePostDto): Promise<PostEntity> {
-    return this.blogPostsService.createPost(createPostDto);
+  async createPost(
+    @Body() createPostDto: CreatePostDto,
+    @GetUser() user: User,
+  ): Promise<PostEntity> {
+    console.log(user);
+    throw new Error('Simulated error for testing purposes');
+    return this.blogPostsService.createPost(createPostDto, user);
   }
 
   @Patch(':id')

@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common/services/logger.service';
 
 import { AppModule } from './app.module';
-import { Logger } from '@nestjs/common/services/logger.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -31,6 +31,12 @@ async function bootstrap() {
     credentials: true, // Habilita el intercambio de cookies entre dominios
     optionsSuccessStatus: 200, // ← AGREGADO: Para compatibilidad con navegadores antiguos
   });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+    }),
+  );
 
   // Log para debugging CORS
   logger.log('🌐 CORS configurado para:');

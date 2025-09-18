@@ -1,13 +1,13 @@
-import { 
-  Controller, 
-  Get, 
-  Post, 
-  Put, 
-  Delete, 
-  Body, 
-  Param, 
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
   Query,
-  UseGuards, 
+  UseGuards,
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
@@ -15,35 +15,36 @@ import {
   ForbiddenException,
   BadRequestException,
   Req,
-  Res
+  Res,
 } from '@nestjs/common';
-import { UsersService } from './user.service';
-import { 
-  CreateUserDto, 
-  LoginUserDto, 
-  UpdateUserDto, 
-  AdminCreateUserDto, 
-  UserFilterDto 
-} from './dto';
 import { AuthGuard } from '@nestjs/passport';
+import type { Response } from 'express';
+
+import { UsersService } from './user.service';
+import {
+  CreateUserDto,
+  LoginUserDto,
+  UpdateUserDto,
+  AdminCreateUserDto,
+  UserFilterDto,
+} from './dto';
 import { GetUser } from './decorators/get-user.decorator';
 import { User } from './entities/user.entity';
-import type { Response } from 'express';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
-  
+
   // ========================================
   // RUTAS ORIGINALES (sin cambios)
   // ========================================
-  
+
   // Ruta para registrar usuarios (registro público)
   @Post('register')
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
-  
+
   // Ruta para iniciar sesión
   @Post('login')
   loginUser(@Body() loginUserDto: LoginUserDto) {
@@ -53,10 +54,10 @@ export class UsersController {
   // Ruta privada protegida con autenticación (original)
   @Get('private')
   @UseGuards(AuthGuard())
-  testingPrivateRoute(@GetUser() user: User) { 
-    return { 
-      message: 'Verificando usuario en consola', 
-      user 
+  testingPrivateRoute(@GetUser() user: User) {
+    return {
+      message: 'Verificando usuario en consola',
+      user,
     };
   }
 
@@ -79,10 +80,10 @@ export class UsersController {
     try {
       // El usuario de Discord viene en req.user gracias a la estrategia
       const discordUser = req.user;
-      
+
       // Buscar o crear usuario en nuestra base de datos
       const result = await this.usersService.handleDiscordLogin(discordUser);
-      
+
       if (result.success) {
         // Redirigir al frontend con el token
         const frontendUrl = `http://localhost:5173/auth/discord/success?token=${result.token}&user=${encodeURIComponent(JSON.stringify(result.user))}`;
@@ -115,8 +116,8 @@ export class UsersController {
         email: user.email,
         fullName: user.fullName,
         isActive: user.isActive,
-        roles: user.roles
-      }
+        roles: user.roles,
+      },
     };
   }
 
@@ -131,8 +132,8 @@ export class UsersController {
         email: user.email,
         fullName: user.fullName,
         isActive: user.isActive,
-        roles: user.roles
-      }
+        roles: user.roles,
+      },
     };
   }
 
@@ -145,12 +146,12 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async checkEmail(
     @Query('email') email: string,
-    @Query('excludeId') excludeId?: string
+    @Query('excludeId') excludeId?: string,
   ) {
     if (!email) {
       return { exists: false };
     }
-    
+
     const exists = await this.usersService.checkEmailExists(email, excludeId);
     return { exists };
   }
@@ -163,7 +164,7 @@ export class UsersController {
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para ver estadísticas');
     }
-    
+
     return this.usersService.getStatistics();
   }
 
@@ -172,13 +173,13 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async findAll(
     @Query(new ValidationPipe({ transform: true })) filterDto: UserFilterDto,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Solo usuarios con rol admin pueden listar todos los usuarios
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para listar usuarios');
     }
-    
+
     return this.usersService.findAll(filterDto);
   }
 
@@ -187,13 +188,13 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async createByAdmin(
     @Body() adminCreateUserDto: AdminCreateUserDto,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Solo usuarios con rol admin pueden crear otros usuarios
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para crear usuarios');
     }
-    
+
     return this.usersService.createByAdmin(adminCreateUserDto);
   }
 
@@ -202,13 +203,13 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Admin puede ver cualquier usuario, usuarios normales solo su propio perfil
     if (!currentUser.roles.includes('admin') && currentUser.id !== id) {
       throw new ForbiddenException('No tienes permisos para ver este usuario');
     }
-    
+
     return this.usersService.findOne(id);
   }
 
@@ -218,18 +219,20 @@ export class UsersController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Admin puede actualizar cualquier usuario, usuarios normales solo su propio perfil
     if (!currentUser.roles.includes('admin') && currentUser.id !== id) {
-      throw new ForbiddenException('No tienes permisos para actualizar este usuario');
+      throw new ForbiddenException(
+        'No tienes permisos para actualizar este usuario',
+      );
     }
-    
+
     // Si no es admin y está tratando de cambiar roles, denegar
     if (!currentUser.roles.includes('admin') && updateUserDto.roles) {
       delete updateUserDto.roles;
     }
-    
+
     return this.usersService.update(id, updateUserDto);
   }
 
@@ -239,18 +242,18 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Solo admin puede eliminar usuarios
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para eliminar usuarios');
     }
-    
+
     // Evitar que el admin se elimine a sí mismo
     if (currentUser.id === id) {
       throw new BadRequestException('No puedes eliminar tu propia cuenta');
     }
-    
+
     return this.usersService.remove(id);
   }
 
@@ -260,18 +263,20 @@ export class UsersController {
   async toggleStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body('isActive') isActive: boolean,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Solo admin puede cambiar estados
     if (!currentUser.roles.includes('admin')) {
-      throw new ForbiddenException('No tienes permisos para cambiar estados de usuario');
+      throw new ForbiddenException(
+        'No tienes permisos para cambiar estados de usuario',
+      );
     }
-    
+
     // Evitar que el admin se desactive a sí mismo
     if (currentUser.id === id && !isActive) {
       throw new BadRequestException('No puedes desactivar tu propia cuenta');
     }
-    
+
     return this.usersService.toggleStatus(id, isActive);
   }
 
@@ -284,11 +289,11 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async updateProfile(
     @Body() updateUserDto: UpdateUserDto,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     // Usuarios normales no pueden cambiar roles ni estado
     const { roles, isActive, ...allowedUpdates } = updateUserDto;
-    
+
     return this.usersService.update(currentUser.id, allowedUpdates);
   }
 
@@ -297,7 +302,7 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async changePassword(
     @Body('password') newPassword: string,
-    @GetUser() currentUser: User
+    @GetUser() currentUser: User,
   ) {
     return this.usersService.update(currentUser.id, { password: newPassword });
   }
