@@ -182,10 +182,17 @@ export class BlogPostsService {
 
     const existingPost = await this.findPostById(id);
 
-    if (postData.slug && postData.slug !== existingPost.slug) {
-      const duplicatePost = await this.postRepository.findOne({
-        where: { slug: postData.slug },
-      });
+    if (
+      postData.slug &&
+      postData.slug.trim() !== '' &&
+      postData.slug !== existingPost.slug
+    ) {
+      const duplicatePost = await this.postRepository
+        .createQueryBuilder('post')
+        .where('post.slug = :slug', { slug: postData.slug })
+        .andWhere('post.id != :id', { id })
+        .andWhere('post.isActive = :isActive', { isActive: true })
+        .getOne();
 
       if (duplicatePost) {
         throw new BadRequestException(
