@@ -18,6 +18,7 @@ import {
   UpdateCommentDto,
   CreateLikeDto,
   UserDto,
+  CategoryDto,
 } from './dtos';
 import {
   CategoryPaginationDto,
@@ -57,7 +58,7 @@ export class BlogPostsService {
   // HELPER METHODS
   // ================================
 
-  private transformPostToSummary(post: PostEntity): PostSummaryDto {
+  private _transformPostToSummary(post: PostEntity): PostSummaryDto {
     return new PostSummaryDto({
       id: post.id,
       title: post.title,
@@ -67,7 +68,15 @@ export class BlogPostsService {
       isFeatured: post.isFeatured,
       viewsCount: post.viewsCount,
       publishedAt: post.publishedAt,
-      categories: post.categories,
+      categories: post.categories.map(
+        (category) =>
+          new CategoryDto({
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+            color: category.color,
+          }),
+      ),
       author: new UserDto({
         id: post.author.id,
         email: post.author.email,
@@ -155,7 +164,7 @@ export class BlogPostsService {
     const entities = await queryBuilder.getMany();
 
     const transformedEntities = entities.map((post) =>
-      this.transformPostToSummary(post),
+      this._transformPostToSummary(post),
     );
 
     return {
@@ -445,7 +454,7 @@ export class BlogPostsService {
 
     // Transformar entidades a DTOs
     const transformedEntities = entities.map((post) =>
-      this.transformPostToSummary(post),
+      this._transformPostToSummary(post),
     );
 
     return {
