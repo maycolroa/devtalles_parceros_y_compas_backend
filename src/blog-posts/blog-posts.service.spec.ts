@@ -58,14 +58,12 @@ const mockCategory: CategoryEntity = {
   createdAt: new Date(),
   updatedAt: new Date(),
   posts: [],
-  postsCount: 0,
 };
 
 describe('BlogPostsService', () => {
   let service: BlogPostsService;
   let postRepository: Repository<PostEntity>;
   let categoryRepository: Repository<CategoryEntity>;
-  let commentRepository: Repository<CommentEntity>;
   let likeRepository: Repository<LikeEntity>;
 
   const mockQueryBuilder = {
@@ -83,6 +81,7 @@ describe('BlogPostsService', () => {
     getMany: jest.fn(),
     getCount: jest.fn(),
     getOne: jest.fn(),
+    getRawAndEntities: jest.fn(),
   };
 
   const mockPostRepository = {
@@ -162,9 +161,6 @@ describe('BlogPostsService', () => {
     categoryRepository = module.get<Repository<CategoryEntity>>(
       getRepositoryToken(CategoryEntity),
     );
-    commentRepository = module.get<Repository<CommentEntity>>(
-      getRepositoryToken(CommentEntity),
-    );
     likeRepository = module.get<Repository<LikeEntity>>(
       getRepositoryToken(LikeEntity),
     );
@@ -184,7 +180,12 @@ describe('BlogPostsService', () => {
 
   describe('findAllPosts', () => {
     it('should return paginated posts', async () => {
-      const paginationDto: PostsPaginatioDto = { page: 1, limit: 10 };
+      const paginationDto: PostsPaginatioDto = {
+        page: 1,
+        limit: 10,
+        sortBy: 'publishedAt',
+        sortOrder: 'DESC',
+      };
 
       mockQueryBuilder.getCount.mockResolvedValue(1);
       mockQueryBuilder.getMany.mockResolvedValue([mockPost]);
@@ -192,9 +193,19 @@ describe('BlogPostsService', () => {
       const result = await service.findAllPosts(paginationDto);
 
       expect(postRepository.createQueryBuilder).toHaveBeenCalledWith('post');
-      expect(result).toEqual({
-        entities: [mockPost],
-        counter: 1,
+      expect(result.counter).toBe(1);
+      expect(result.entities).toHaveLength(1);
+      expect(result.entities[0]).toMatchObject({
+        id: mockPost.id,
+        title: mockPost.title,
+        slug: mockPost.slug,
+        excerpt: mockPost.excerpt,
+        status: mockPost.status,
+        isFeatured: mockPost.isFeatured,
+        viewsCount: mockPost.viewsCount,
+        publishedAt: mockPost.publishedAt,
+        likesCount: 0,
+        commentsCount: 0,
       });
     });
 
@@ -203,6 +214,8 @@ describe('BlogPostsService', () => {
         page: 1,
         limit: 10,
         search: 'test',
+        sortBy: 'publishedAt',
+        sortOrder: 'DESC',
       };
 
       mockQueryBuilder.getCount.mockResolvedValue(1);
@@ -221,6 +234,8 @@ describe('BlogPostsService', () => {
         page: 1,
         limit: 10,
         categoryId: 1,
+        sortBy: 'publishedAt',
+        sortOrder: 'DESC',
       };
 
       mockQueryBuilder.getCount.mockResolvedValue(1);
@@ -427,17 +442,19 @@ describe('BlogPostsService', () => {
       const paginationDto: CategoryPaginationDto = { page: 1, limit: 10 };
 
       mockQueryBuilder.getCount.mockResolvedValue(1);
-      mockQueryBuilder.getMany.mockResolvedValue([mockCategory]);
+      mockQueryBuilder.getRawAndEntities.mockResolvedValue({
+        entities: [mockCategory],
+        raw: [{ postsCount: '5' }],
+      });
 
       const result = await service.findAllCategories(paginationDto);
 
       expect(categoryRepository.createQueryBuilder).toHaveBeenCalledWith(
         'category',
       );
-      expect(result).toEqual({
-        entities: [mockCategory],
-        counter: 1,
-      });
+      expect(result.counter).toBe(1);
+      expect(result.entities).toHaveLength(1);
+      expect(result.entities[0].postsCount).toBe(5);
     });
   });
 
