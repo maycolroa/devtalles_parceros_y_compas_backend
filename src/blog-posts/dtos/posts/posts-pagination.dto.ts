@@ -24,12 +24,12 @@ export class PostsPaginatioDto extends PaginationDto {
   @IsOptional()
   @IsString()
   @IsIn(['createdAt', 'updatedAt', 'viewsCount', 'title', 'publishedAt'])
-  sortBy: string = 'publishedAt';
+  sortBy?: string = 'createdAt';
 
   @IsOptional()
   @IsString()
   @IsIn(['ASC', 'DESC'])
-  sortOrder: 'ASC' | 'DESC' = 'DESC';
+  sortOrder?: 'ASC' | 'DESC' = 'DESC';
 
   // ---------------
   // Fields
@@ -46,4 +46,9 @@ export class PostsPaginatioDto extends PaginationDto {
     return undefined;
   })
   isFeatured?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Type(() => Number)
+  authorId?: number;
 }
