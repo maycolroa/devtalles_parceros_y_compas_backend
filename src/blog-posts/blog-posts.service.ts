@@ -116,7 +116,14 @@ export class BlogPostsService {
   async findPostById(id: number): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
-      relations: ['categories', 'comments', 'comments.user', 'likes', 'author'],
+      relations: [
+        'categories',
+        'comments',
+        'comments.user',
+        'likes',
+        'likes.user',
+        'author',
+      ],
       order: {
         comments: { createdAt: 'DESC' },
       },
@@ -510,14 +517,28 @@ export class BlogPostsService {
   // ================================
 
   async createLike(createLikeDto: CreateLikeDto): Promise<LikeEntity> {
-    const { postId, ...likeData } = createLikeDto;
+    const { postId, userId, ...restLikeData } = createLikeDto;
 
     const post = await this.findPostById(postId);
 
+    // Validar que el usuario existe si se proporciona userId
+    let user: User | null = null;
+    if (userId) {
+      user = await this.userRepository.findOne({
+        where: { id: userId },
+      });
+
+      if (!user) {
+        throw new NotFoundException(`User with id ${userId} not found`);
+      }
+    }
+
     const existingLike = await this.likeRepository.findOne({
       where: [
-        { user: likeData.user, post: { id: postId } },
-        { ipAddress: likeData.ipAddress, post: { id: postId } },
+        ...(userId ? [{ user: { id: userId }, post: { id: postId } }] : []),
+        ...(restLikeData.ipAddress
+          ? [{ ipAddress: restLikeData.ipAddress, post: { id: postId } }]
+          : []),
       ],
     });
 
@@ -525,30 +546,33 @@ export class BlogPostsService {
       throw new BadRequestException('Like already exists for this post');
     }
 
-    const like = this.likeRepository.create({
-      ...likeData,
+    const likeData = {
+      ...restLikeData,
       post,
-    });
+      ...(user && { user }),
+    };
+
+    const like = this.likeRepository.create(likeData);
 
     return await this.likeRepository.save(like);
   }
 
   async removeLikeByUserOrIp(
     postId: number,
-    user?: string,
+    userId?: string,
     ipAddress?: string,
   ): Promise<void> {
-    if (!user && !ipAddress) {
+    if (!userId && !ipAddress) {
       throw new BadRequestException(
-        'Either user or ipAddress must be provided',
+        'Either userId or ipAddress must be provided',
       );
     }
 
     let like: LikeEntity | null = null;
 
-    if (user) {
+    if (userId) {
       like = await this.likeRepository.findOne({
-        where: { user, post: { id: postId } },
+        where: { user: { id: userId }, post: { id: postId } },
       });
     }
 

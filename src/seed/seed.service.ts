@@ -210,22 +210,45 @@ export class SeedService {
 
   private async _seedLikes(posts: PostEntity[]): Promise<void> {
     const usedCombinations = new Set<string>();
+    const users = await this.userRepository.find();
 
     for (const likeData of likesData) {
       let attempts = 0;
       let randomPostIndex: number;
       let post: PostEntity;
       let combinationKey: string;
+      let user: User | null = null;
+
+      // Si es un like de usuario registrado, buscar el usuario por email
+      if (likeData.userEmail) {
+        user = users.find((u) => u.email === likeData.userEmail) || null;
+        if (!user) {
+          this.logger.warn(
+            `User with email ${likeData.userEmail} not found, skipping like`,
+          );
+          continue;
+        }
+      }
 
       do {
         randomPostIndex = Math.floor(Math.random() * posts.length);
         post = posts[randomPostIndex];
-        combinationKey = `${likeData.ipAddress}-${post.id}`;
+
+        // Crear clave única dependiendo del tipo de like
+        if (user) {
+          combinationKey = `${user.id}-${post.id}`;
+        } else {
+          combinationKey = `${likeData.ipAddress}-${post.id}`;
+        }
+
         attempts++;
 
         if (attempts > 10) {
+          const identifier = user
+            ? `user ${user.email}`
+            : `IP ${likeData.ipAddress}`;
           this.logger.warn(
-            `Skipping like for IP ${likeData.ipAddress} due to duplicate constraints`,
+            `Skipping like for ${identifier} due to duplicate constraints`,
           );
           break;
         }
@@ -234,11 +257,18 @@ export class SeedService {
       if (attempts <= 10) {
         usedCombinations.add(combinationKey);
 
-        const like = this.likeRepository.create({
-          ipAddress: likeData.ipAddress,
+        const likeCreateData: Partial<LikeEntity> = {
           post,
-        });
+          isAnonymous: !user,
+        };
 
+        if (user) {
+          likeCreateData.user = user;
+        } else {
+          likeCreateData.ipAddress = likeData.ipAddress;
+        }
+
+        const like = this.likeRepository.create(likeCreateData);
         await this.likeRepository.save(like);
       }
     }

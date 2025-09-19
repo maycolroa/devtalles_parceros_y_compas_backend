@@ -385,4 +385,7 @@ export const likesData = [
   { ipAddress: '192.168.1.2' },
   { ipAddress: '192.168.1.5' },
   { ipAddress: '192.168.1.3' },
+  { userEmail: 'admin@blog.com' },
+  { userEmail: 'autor@blog.com' },
+  { userEmail: 'editor@blog.com' },
 ];

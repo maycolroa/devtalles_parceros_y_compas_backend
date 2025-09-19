@@ -249,6 +249,7 @@ describe('BlogPostsService', () => {
           'comments',
           'comments.user',
           'likes',
+          'likes.user',
           'author',
         ],
         order: {
@@ -529,6 +530,7 @@ describe('BlogPostsService', () => {
           'comments',
           'comments.user',
           'likes',
+          'likes.user',
           'author',
         ],
         order: {
@@ -536,10 +538,7 @@ describe('BlogPostsService', () => {
         },
       });
       expect(likeRepository.findOne).toHaveBeenCalledWith({
-        where: [
-          { user: undefined, post: { id: 1 } },
-          { ipAddress: '192.168.1.1', post: { id: 1 } },
-        ],
+        where: [{ ipAddress: '192.168.1.1', post: { id: 1 } }],
       });
       expect(likeRepository.create).toHaveBeenCalledWith({
         ipAddress: '192.168.1.1',
@@ -554,32 +553,33 @@ describe('BlogPostsService', () => {
     it('should create a like successfully for registered user', async () => {
       const createLikeDto = {
         postId: 1,
-        user: 'testuser',
+        userId: 'test-user-uuid-123',
         isAnonymous: false,
       };
 
       const mockUserLike = {
         ...mockLike,
-        user: 'testuser',
+        user: mockUser,
         ipAddress: null,
         isAnonymous: false,
       };
 
       mockPostRepository.findOne.mockResolvedValue(mockPost);
+      mockUserRepository.findOne.mockResolvedValue(mockUser);
       mockLikeRepository.findOne.mockResolvedValue(null); // No existing like
       mockLikeRepository.create.mockReturnValue(mockUserLike);
       mockLikeRepository.save.mockResolvedValue(mockUserLike);
 
       const result = await service.createLike(createLikeDto);
 
+      expect(mockUserRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'test-user-uuid-123' },
+      });
       expect(likeRepository.findOne).toHaveBeenCalledWith({
-        where: [
-          { user: 'testuser', post: { id: 1 } },
-          { ipAddress: undefined, post: { id: 1 } },
-        ],
+        where: [{ user: { id: 'test-user-uuid-123' }, post: { id: 1 } }],
       });
       expect(likeRepository.create).toHaveBeenCalledWith({
-        user: 'testuser',
+        user: mockUser,
         isAnonymous: false,
         post: mockPost,
       });
@@ -605,10 +605,7 @@ describe('BlogPostsService', () => {
       );
 
       expect(likeRepository.findOne).toHaveBeenCalledWith({
-        where: [
-          { user: undefined, post: { id: 1 } },
-          { ipAddress: '192.168.1.1', post: { id: 1 } },
-        ],
+        where: [{ ipAddress: '192.168.1.1', post: { id: 1 } }],
       });
       expect(likeRepository.create).not.toHaveBeenCalled();
       expect(likeRepository.save).not.toHaveBeenCalled();
@@ -617,17 +614,18 @@ describe('BlogPostsService', () => {
     it('should throw BadRequestException when like already exists for same user', async () => {
       const createLikeDto = {
         postId: 1,
-        user: 'testuser',
+        userId: 'test-user-uuid-123',
         isAnonymous: false,
       };
 
       const existingUserLike = {
         ...mockLike,
-        user: 'testuser',
+        user: mockUser,
         isAnonymous: false,
       };
 
       mockPostRepository.findOne.mockResolvedValue(mockPost);
+      mockUserRepository.findOne.mockResolvedValue(mockUser);
       mockLikeRepository.findOne.mockResolvedValue(existingUserLike); // Existing like found
 
       await expect(service.createLike(createLikeDto)).rejects.toThrow(
@@ -638,10 +636,7 @@ describe('BlogPostsService', () => {
       );
 
       expect(likeRepository.findOne).toHaveBeenCalledWith({
-        where: [
-          { user: 'testuser', post: { id: 1 } },
-          { ipAddress: undefined, post: { id: 1 } },
-        ],
+        where: [{ user: { id: 'test-user-uuid-123' }, post: { id: 1 } }],
       });
       expect(likeRepository.create).not.toHaveBeenCalled();
       expect(likeRepository.save).not.toHaveBeenCalled();
@@ -667,11 +662,36 @@ describe('BlogPostsService', () => {
           'comments',
           'comments.user',
           'likes',
+          'likes.user',
           'author',
         ],
         order: {
           comments: { createdAt: 'DESC' },
         },
+      });
+      expect(likeRepository.findOne).not.toHaveBeenCalled();
+      expect(likeRepository.create).not.toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when user does not exist', async () => {
+      const createLikeDto = {
+        postId: 1,
+        userId: 'non-existent-user-id',
+        isAnonymous: false,
+      };
+
+      mockPostRepository.findOne.mockResolvedValue(mockPost);
+      mockUserRepository.findOne.mockResolvedValue(null); // User not found
+
+      await expect(service.createLike(createLikeDto)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.createLike(createLikeDto)).rejects.toThrow(
+        'User with id non-existent-user-id not found',
+      );
+
+      expect(mockUserRepository.findOne).toHaveBeenCalledWith({
+        where: { id: 'non-existent-user-id' },
       });
       expect(likeRepository.findOne).not.toHaveBeenCalled();
       expect(likeRepository.create).not.toHaveBeenCalled();
@@ -695,15 +715,15 @@ describe('BlogPostsService', () => {
     });
 
     it('should remove like by user successfully', async () => {
-      const userLike = { ...mockLike, user: 'testuser', ipAddress: null };
+      const userLike = { ...mockLike, user: mockUser, ipAddress: null };
 
       mockLikeRepository.findOne.mockResolvedValue(userLike);
       mockLikeRepository.delete.mockResolvedValue({ affected: 1 });
 
-      await service.removeLikeByUserOrIp(1, 'testuser');
+      await service.removeLikeByUserOrIp(1, 'test-user-uuid-123');
 
       expect(likeRepository.findOne).toHaveBeenCalledWith({
-        where: { user: 'testuser', post: { id: 1 } },
+        where: { user: { id: 'test-user-uuid-123' }, post: { id: 1 } },
       });
       expect(likeRepository.delete).toHaveBeenCalledWith(userLike.id);
     });
@@ -726,7 +746,7 @@ describe('BlogPostsService', () => {
         BadRequestException,
       );
       await expect(service.removeLikeByUserOrIp(1)).rejects.toThrow(
-        'Either user or ipAddress must be provided',
+        'Either userId or ipAddress must be provided',
       );
 
       expect(mockLikeRepository.findOne).not.toHaveBeenCalled();
@@ -736,9 +756,9 @@ describe('BlogPostsService', () => {
     it('should throw NotFoundException when like does not exist', async () => {
       mockLikeRepository.findOne.mockResolvedValueOnce(null);
 
-      await expect(service.removeLikeByUserOrIp(1, 'testuser')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.removeLikeByUserOrIp(1, 'test-user-uuid-123'),
+      ).rejects.toThrow(NotFoundException);
 
       mockLikeRepository.findOne.mockResolvedValueOnce(null);
 

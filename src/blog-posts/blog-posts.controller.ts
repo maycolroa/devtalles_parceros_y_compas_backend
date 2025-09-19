@@ -150,7 +150,7 @@ export class BlogPostsController {
   }
 
   @Post()
-  @UseGuards(AuthGuard())
+  @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.CREATED)
   async createPost(
     @Body() createPostDto: CreatePostDto,
@@ -247,7 +247,7 @@ export class BlogPostsController {
       postId,
       ipAddress,
       userAgent,
-      isAnonymous: !createLikeDto?.user,
+      isAnonymous: !createLikeDto?.userId,
       ...createLikeDto,
     };
 
@@ -257,12 +257,12 @@ export class BlogPostsController {
   @Post(':id/unlike')
   async unlikePost(
     @Param('id', ParseIntPipe) postId: number,
-    @Body() body: { user?: string },
+    @Body() body: { userId?: string },
     @Ip() ipAddress: string,
   ): Promise<void> {
     return this.blogPostsService.removeLikeByUserOrIp(
       postId,
-      body?.user,
+      body?.userId,
       ipAddress,
     );
   }
