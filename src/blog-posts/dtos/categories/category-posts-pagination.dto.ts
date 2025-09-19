@@ -1,12 +1,5 @@
-import { Type, Transform } from 'class-transformer';
-import {
-  IsOptional,
-  IsNumber,
-  IsString,
-  IsEnum,
-  IsBoolean,
-  IsIn,
-} from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsOptional, IsString, IsEnum, IsBoolean, IsIn } from 'class-validator';
 
 import { PaginationDto } from '../../../common/dtos';
 import { PostStatus } from '../../enums';
@@ -19,12 +12,12 @@ export class CategoryPostsPaginationDto extends PaginationDto {
   @IsOptional()
   @IsString()
   @IsIn(['createdAt', 'updatedAt', 'viewsCount', 'title', 'publishedAt'])
-  sortBy?: string = 'createdAt';
+  sortBy: string = 'createdAt';
 
   @IsOptional()
   @IsString()
   @IsIn(['ASC', 'DESC'])
-  sortOrder?: 'ASC' | 'DESC' = 'DESC';
+  sortOrder: 'ASC' | 'DESC' = 'DESC';
 
   // ---------------
   // Fields specific to category posts
@@ -41,9 +34,4 @@ export class CategoryPostsPaginationDto extends PaginationDto {
     return undefined;
   })
   isFeatured?: boolean;
-
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
-  authorId?: number;
 }

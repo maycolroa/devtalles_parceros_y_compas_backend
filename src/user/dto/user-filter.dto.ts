@@ -1,40 +1,26 @@
-import { IsOptional, IsString, IsBoolean, IsNumber, Min, Max } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { IsOptional, IsString, IsBoolean } from 'class-validator';
+import { Transform } from 'class-transformer';
 
-// DTO para filtrar usuarios en consultas administrativas
-export class UserFilterDto {
-    // Búsqueda por texto (nombre o email)
-    @IsOptional()
-    @IsString()
-    search?: string;
+import { PaginationDto } from '../../common/dtos';
 
-    // Filtro por rol específico
-    @IsOptional()
-    @IsString()
-    role?: string;
+export class UserFilterDto extends PaginationDto {
+  // Búsqueda por texto (nombre o email)
+  @IsOptional()
+  @IsString()
+  search?: string;
 
-    // Filtro por estado activo/inactivo
-    @IsOptional()
-    @Transform(({ value }) => {
-        if (value === 'true') return true;
-        if (value === 'false') return false;
-        return value;
-    })
-    @IsBoolean()
-    isActive?: boolean;
+  // Filtro por rol específico
+  @IsOptional()
+  @IsString()
+  role?: string;
 
-    // Paginación - número de página (mínimo 1)
-    @IsOptional()
-    @Type(() => Number)
-    @IsNumber()
-    @Min(1)
-    page?: number = 1;
-
-    // Paginación - elementos por página (máximo 100)
-    @IsOptional()
-    @Type(() => Number)
-    @IsNumber()
-    @Min(1)
-    @Max(100)
-    limit?: number = 10;
+  // Filtro por estado activo/inactivo
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsBoolean()
+  isActive?: boolean;
 }

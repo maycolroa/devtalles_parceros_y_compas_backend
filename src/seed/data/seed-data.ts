@@ -1,5 +1,30 @@
 import { PostStatus } from '../../blog-posts/enums';
 
+// Datos de usuarios de prueba
+export const usersData = [
+  {
+    email: 'admin@blog.com',
+    fullName: 'Administrador Blog',
+    password: 'Xpertal13.',
+    isActive: true,
+    roles: ['admin', 'user'],
+  },
+  {
+    email: 'autor@blog.com',
+    fullName: 'Autor Principal',
+    password: 'Xpertal13.',
+    isActive: true,
+    roles: ['user'],
+  },
+  {
+    email: 'editor@blog.com',
+    fullName: 'Editor Blog',
+    password: 'Xpertal13.',
+    isActive: true,
+    roles: ['user'],
+  },
+];
+
 export const categoriesData = [
   {
     name: 'Tecnología',
@@ -74,7 +99,6 @@ NestJS hace que el desarrollo de APIs sea más organizado y mantenible.
       'Aprende los fundamentos de NestJS, el framework de Node.js inspirado en Angular que utiliza TypeScript y decoradores.',
     status: PostStatus.PUBLISHED,
     isFeatured: true,
-    authorId: 1,
     categoryIds: [4, 5], // NestJS, TypeScript
   },
   {
@@ -118,7 +142,6 @@ La elección depende de tus necesidades específicas. PostgreSQL para proyectos 
       'Comparación detallada entre PostgreSQL y MySQL para ayudarte a elegir la mejor base de datos para tu proyecto.',
     status: PostStatus.PUBLISHED,
     isFeatured: true,
-    authorId: 1,
     categoryIds: [6, 1], // Base de Datos, Tecnología
   },
   {
@@ -180,7 +203,6 @@ TypeScript mejora significativamente la experiencia de desarrollo en JavaScript,
       'Aprende TypeScript desde cero: tipos, interfaces, funciones y mejores prácticas para mejorar tu código JavaScript.',
     status: PostStatus.PUBLISHED,
     isFeatured: false,
-    authorId: 1,
     categoryIds: [5, 2], // TypeScript, Programación
   },
   {
@@ -236,7 +258,6 @@ Los tres frameworks de JavaScript más populares tienen sus fortalezas y debilid
       'Comparación exhaustiva entre React, Vue y Angular para ayudarte a elegir el mejor framework para tu próximo proyecto.',
     status: PostStatus.PUBLISHED,
     isFeatured: false,
-    authorId: 2,
     categoryIds: [3, 1], // JavaScript, Tecnología
   },
   {
@@ -318,44 +339,37 @@ Docker simplifica el desarrollo y el despliegue de aplicaciones.
       'Guía práctica de Docker para desarrolladores: desde conceptos básicos hasta Docker Compose.',
     status: PostStatus.DRAFT,
     isFeatured: false,
-    authorId: 2,
     categoryIds: [1, 2], // Tecnología, Programación
   },
 ];
 
 export const commentsData = [
   {
-    postId: 1,
     user: 'Ana García',
     content:
       '¡Excelente artículo sobre NestJS! Me ayudó mucho a entender los conceptos básicos.',
   },
   {
-    postId: 1,
     user: 'Carlos López',
     content:
       'Muy clara la explicación. ¿Podrías hacer un tutorial sobre middleware en NestJS?',
   },
   {
-    postId: 2,
     user: 'María Rodríguez',
     content:
       'Gran comparación. En mi experiencia, PostgreSQL es superior para aplicaciones complejas.',
   },
   {
-    postId: 2,
     user: 'Luis Martín',
     content:
       'Uso MySQL desde hace años y funciona perfecto para mis proyectos web.',
   },
   {
-    postId: 3,
     user: 'Elena Sánchez',
     content:
       'TypeScript cambió mi forma de programar en JavaScript. Recomendado 100%.',
   },
   {
-    postId: 4,
     user: 'Pedro Jiménez',
     content:
       'Uso React en mi trabajo y Vue en proyectos personales. Ambos son geniales.',
@@ -363,12 +377,15 @@ export const commentsData = [
 ];
 
 export const likesData = [
-  { postId: 1, userIp: '192.168.1.1' },
-  { postId: 1, userIp: '192.168.1.2' },
-  { postId: 1, userIp: '192.168.1.3' },
-  { postId: 2, userIp: '192.168.1.1' },
-  { postId: 2, userIp: '192.168.1.4' },
-  { postId: 3, userIp: '192.168.1.2' },
-  { postId: 3, userIp: '192.168.1.5' },
-  { postId: 4, userIp: '192.168.1.3' },
+  { ipAddress: '192.168.1.1' },
+  { ipAddress: '192.168.1.2' },
+  { ipAddress: '192.168.1.3' },
+  { ipAddress: '192.168.1.1' },
+  { ipAddress: '192.168.1.4' },
+  { ipAddress: '192.168.1.2' },
+  { ipAddress: '192.168.1.5' },
+  { ipAddress: '192.168.1.3' },
+  { userEmail: 'admin@blog.com' },
+  { userEmail: 'autor@blog.com' },
+  { userEmail: 'editor@blog.com' },
 ];

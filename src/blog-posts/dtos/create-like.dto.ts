@@ -1,10 +1,4 @@
-import {
-  IsString,
-  IsNumber,
-  IsOptional,
-  IsBoolean,
-  MaxLength,
-} from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateLikeDto {
@@ -14,8 +8,7 @@ export class CreateLikeDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(100)
-  user?: string; // Nombre del usuario (para usuarios registrados)
+  userId?: string; // ID del usuario (para usuarios registrados)
 
   @IsOptional()
   @IsString()
@@ -23,7 +16,7 @@ export class CreateLikeDto {
 
   @IsOptional()
   @IsString()
-  userAgent?: string; // Información del navegador
+  userAgent?: string;
 
   @IsOptional()
   @IsBoolean()

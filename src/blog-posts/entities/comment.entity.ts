@@ -5,9 +5,11 @@ import {
   ManyToOne,
   CreateDateColumn,
   UpdateDateColumn,
+  JoinColumn,
 } from 'typeorm';
 
 import { PostEntity } from './post.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 @Entity('comments')
 export class CommentEntity {
@@ -17,8 +19,9 @@ export class CommentEntity {
   @Column({ type: 'text' })
   content: string;
 
-  @Column({ length: 100 })
-  user: string;
+  @ManyToOne(() => UserEntity)
+  @JoinColumn({ name: 'userId' })
+  user: UserEntity;
 
   @Column({ default: true })
   isActive: boolean;

@@ -7,12 +7,15 @@ import {
   OneToMany,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 
 import { CategoryEntity } from './category.entity';
 import { LikeEntity } from './like.entity';
 import { CommentEntity } from './comment.entity';
 import { PostStatus } from '../enums';
+import { UserEntity } from '../../user/entities/user.entity';
 @Entity('posts')
 export class PostEntity {
   @PrimaryGeneratedColumn()
@@ -30,9 +33,6 @@ export class PostEntity {
   @Column({ type: 'text', nullable: true })
   excerpt: string;
 
-  @Column({ length: 500, nullable: true })
-  featuredImage: string;
-
   @Column({
     type: 'enum',
     enum: PostStatus,
@@ -49,8 +49,9 @@ export class PostEntity {
   @Column({ default: 0 })
   viewsCount: number;
 
-  @Column({ nullable: true })
-  authorId: number;
+  @ManyToOne(() => UserEntity, { nullable: true, eager: true })
+  @JoinColumn({ name: 'authorId' })
+  author: UserEntity;
 
   @Column({ type: 'timestamp', nullable: true })
   publishedAt: Date | null;

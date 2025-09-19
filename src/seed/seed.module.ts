@@ -7,12 +7,14 @@ import {
   CommentEntity,
   LikeEntity,
 } from '../blog-posts/entities';
+import { UserEntity } from '../user/entities/user.entity';
 import { SeedController } from './seed.controller';
 import { SeedService } from './seed.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      UserEntity,
       PostEntity,
       CategoryEntity,
       CommentEntity,

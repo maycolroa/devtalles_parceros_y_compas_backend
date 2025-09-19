@@ -1,29 +1,30 @@
-import { 
-  Injectable, 
-  UnauthorizedException, 
+import {
+  Injectable,
+  UnauthorizedException,
   BadRequestException,
   NotFoundException,
-  InternalServerErrorException 
+  InternalServerErrorException,
 } from '@nestjs/common';
-import { 
-  CreateUserDto, 
-  LoginUserDto, 
-  UpdateUserDto, 
-  AdminCreateUserDto,
-  UserFilterDto 
-} from './dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from './entities/user.entity';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
-import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { JwtService } from '@nestjs/jwt';
+
+import {
+  CreateUserDto,
+  LoginUserDto,
+  UpdateUserDto,
+  AdminCreateUserDto,
+  UserFilterDto,
+} from './dto';
+import { UserEntity } from './entities/user.entity';
+import { JwtPayload } from './interfaces/jwt-payload.interface';
 
 @Injectable()
 export class UsersService {
   constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
     private readonly jwtService: JwtService,
   ) {}
 
@@ -35,12 +36,12 @@ export class UsersService {
   async create(createUserDto: CreateUserDto) {
     try {
       const { password, ...userData } = createUserDto;
-      
+
       // Verificar si el email ya existe
       const existingUser = await this.userRepository.findOne({
-        where: { email: createUserDto.email }
+        where: { email: createUserDto.email },
       });
-      
+
       if (existingUser) {
         throw new BadRequestException('El email ya está registrado');
       }
@@ -48,17 +49,17 @@ export class UsersService {
       // Crear usuario con contraseña encriptada
       const user = this.userRepository.create({
         ...userData,
-        password: bcrypt.hashSync(password, 10)
+        password: bcrypt.hashSync(password, 10),
       });
       await this.userRepository.save(user);
-      
+
       // Eliminar contraseña de la respuesta
       delete user.password;
-      
+
       return {
         ...user,
-        token: this.getJwtToken({ id: user.id })
-      }; 
+        token: this.getJwtToken({ id: user.id }),
+      };
     } catch (error) {
       if (error instanceof BadRequestException) {
         throw error;
@@ -70,11 +71,18 @@ export class UsersService {
   // Función original para iniciar sesión
   async loginUser(loginUserDto: LoginUserDto) {
     const { email, password } = loginUserDto;
-    
+
     // Buscar usuario por email incluyendo la contraseña y todos los campos necesarios
     const user = await this.userRepository.findOne({
       where: { email },
-      select: { password: true, email: true, id: true, fullName: true, isActive: true, roles: true },
+      select: {
+        password: true,
+        email: true,
+        id: true,
+        fullName: true,
+        isActive: true,
+        roles: true,
+      },
     });
 
     if (!user) {
@@ -83,7 +91,9 @@ export class UsersService {
 
     // Verificar si el usuario está activo
     if (!user.isActive) {
-      throw new UnauthorizedException('Usuario inactivo. Contacte al administrador.');
+      throw new UnauthorizedException(
+        'Usuario inactivo. Contacte al administrador.',
+      );
     }
 
     // Verificar contraseña
@@ -96,8 +106,8 @@ export class UsersService {
 
     return {
       ...user,
-      token: this.getJwtToken({ id: user.id })
-    }; 
+      token: this.getJwtToken({ id: user.id }),
+    };
   }
 
   // ========================================
@@ -115,7 +125,7 @@ export class UsersService {
       if (search) {
         queryBuilder.andWhere(
           '(user.email ILIKE :search OR user.fullName ILIKE :search)',
-          { search: `%${search}%` }
+          { search: `%${search}%` },
         );
       }
 
@@ -140,7 +150,7 @@ export class UsersService {
         'user.email',
         'user.fullName',
         'user.isActive',
-        'user.roles'
+        'user.roles',
       ]);
 
       const [users, total] = await queryBuilder.getManyAndCount();
@@ -150,11 +160,13 @@ export class UsersService {
         total,
         page,
         totalPages: Math.ceil(total / limit),
-        limit
+        limit,
       };
     } catch (error) {
       console.error('[UsersService] Error al obtener usuarios:', error);
-      throw new InternalServerErrorException('Error al obtener la lista de usuarios');
+      throw new InternalServerErrorException(
+        'Error al obtener la lista de usuarios',
+      );
     }
   }
 
@@ -163,7 +175,7 @@ export class UsersService {
     try {
       const user = await this.userRepository.findOne({
         where: { id },
-        select: ['id', 'email', 'fullName', 'isActive', 'roles']
+        select: ['id', 'email', 'fullName', 'isActive', 'roles'],
       });
 
       if (!user) {
@@ -184,12 +196,12 @@ export class UsersService {
   async createByAdmin(adminCreateUserDto: AdminCreateUserDto) {
     try {
       const { password, ...userData } = adminCreateUserDto;
-      
+
       // Verificar si el email ya existe
       const existingUser = await this.userRepository.findOne({
-        where: { email: adminCreateUserDto.email }
+        where: { email: adminCreateUserDto.email },
       });
-      
+
       if (existingUser) {
         throw new BadRequestException('El email ya está registrado');
       }
@@ -197,18 +209,22 @@ export class UsersService {
       // Crear usuario con datos proporcionados por admin
       const user = this.userRepository.create({
         ...userData,
-        isActive: adminCreateUserDto.isActive !== undefined ? adminCreateUserDto.isActive : true,
-        roles: adminCreateUserDto.roles && adminCreateUserDto.roles.length > 0 
-          ? adminCreateUserDto.roles 
-          : ['user'],
-        password: bcrypt.hashSync(password, 10)
+        isActive:
+          adminCreateUserDto.isActive !== undefined
+            ? adminCreateUserDto.isActive
+            : true,
+        roles:
+          adminCreateUserDto.roles && adminCreateUserDto.roles.length > 0
+            ? adminCreateUserDto.roles
+            : ['user'],
+        password: bcrypt.hashSync(password, 10),
       });
-      
+
       await this.userRepository.save(user);
-      
+
       // Eliminar contraseña de la respuesta
       delete user.password;
-      
+
       return user;
     } catch (error) {
       if (error instanceof BadRequestException) {
@@ -227,9 +243,9 @@ export class UsersService {
       // Si se está actualizando el email, verificar que no exista
       if (updateUserDto.email) {
         const existingUser = await this.userRepository.findOne({
-          where: { email: updateUserDto.email }
+          where: { email: updateUserDto.email },
         });
-        
+
         if (existingUser && existingUser.id !== id) {
           throw new BadRequestException('El email ya está registrado');
         }
@@ -237,7 +253,7 @@ export class UsersService {
 
       // Preparar datos para actualizar
       const updateData: any = { ...updateUserDto };
-      
+
       // Si se proporciona contraseña, encriptarla
       if (updateUserDto.password) {
         updateData.password = bcrypt.hashSync(updateUserDto.password, 10);
@@ -249,7 +265,10 @@ export class UsersService {
       // Retornar usuario actualizado
       return this.findOne(id);
     } catch (error) {
-      if (error instanceof NotFoundException || error instanceof BadRequestException) {
+      if (
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
+      ) {
         throw error;
       }
       console.error('[UsersService] Error al actualizar usuario:', error);
@@ -295,8 +314,13 @@ export class UsersService {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error('[UsersService] Error al cambiar estado del usuario:', error);
-      throw new InternalServerErrorException('Error al cambiar el estado del usuario');
+      console.error(
+        '[UsersService] Error al cambiar estado del usuario:',
+        error,
+      );
+      throw new InternalServerErrorException(
+        'Error al cambiar el estado del usuario',
+      );
     }
   }
 
@@ -324,17 +348,17 @@ export class UsersService {
       const [total, active, inactive] = await Promise.all([
         this.userRepository.count(),
         this.userRepository.count({ where: { isActive: true } }),
-        this.userRepository.count({ where: { isActive: false } })
+        this.userRepository.count({ where: { isActive: false } }),
       ]);
 
       // Obtener conteo por roles
       const users = await this.userRepository.find({
-        select: ['roles']
+        select: ['roles'],
       });
 
       const roleCount: Record<string, number> = {};
-      users.forEach(user => {
-        user.roles.forEach(role => {
+      users.forEach((user) => {
+        user.roles.forEach((role) => {
           roleCount[role] = (roleCount[role] || 0) + 1;
         });
       });
@@ -343,7 +367,7 @@ export class UsersService {
       const recentUsers = await this.userRepository.find({
         order: { id: 'DESC' },
         take: 5,
-        select: ['id', 'email', 'fullName', 'isActive', 'roles']
+        select: ['id', 'email', 'fullName', 'isActive', 'roles'],
       });
 
       return {
@@ -351,7 +375,7 @@ export class UsersService {
         active,
         inactive,
         roleCount,
-        recentUsers
+        recentUsers,
       };
     } catch (error) {
       console.error('[UsersService] Error al obtener estadísticas:', error);
@@ -360,93 +384,93 @@ export class UsersService {
   }
 
   // ========================================
-// MÉTODO PARA AUTENTICACIÓN DISCORD
-// ========================================
+  // MÉTODO PARA AUTENTICACIÓN DISCORD
+  // ========================================
 
-async handleDiscordLogin(discordUser: any) {
-  try {
-    const { discordId, username, email, avatar } = discordUser;
+  async handleDiscordLogin(discordUser: any) {
+    try {
+      const { discordId, username, email, avatar } = discordUser;
 
-    // Buscar usuario existente por email o discordId
-    let user = await this.userRepository.findOne({
-      where: [
-        { email: email },
-        // Si tienes campo discordId en tu entidad User, usar esta línea:
-        // { discordId: discordId }
-      ]
-    });
-
-    if (user) {
-      // Usuario existente - actualizar datos de Discord si es necesario
-      if (!user.isActive) {
-        return {
-          success: false,
-          message: 'Cuenta inactiva. Contacte al administrador.'
-        };
-      }
-
-      // Generar token JWT
-      const token = this.getJwtToken({ id: user.id });
-
-      return {
-        success: true,
-        token,
-        user: {
-          id: user.id,
-          email: user.email,
-          fullName: user.fullName,
-          isActive: user.isActive,
-          roles: user.roles
-        },
-        message: 'Login exitoso con Discord'
-      };
-    } else {
-      // Usuario nuevo - crear cuenta
-      if (!email) {
-        return {
-          success: false,
-          message: 'Email requerido para crear cuenta'
-        };
-      }
-
-      // Crear nuevo usuario con datos de Discord
-      const newUser = this.userRepository.create({
-        email: email,
-        fullName: username || email.split('@')[0],
-        password: '', // Sin contraseña para usuarios de Discord
-        isActive: true,
-        roles: ['user'] // Rol por defecto
-        // Si tienes campo discordId, agregar:
-        // discordId: discordId,
-        // avatar: avatar
+      // Buscar usuario existente por email o discordId
+      const user = await this.userRepository.findOne({
+        where: [
+          { email: email },
+          // Si tienes campo discordId en tu entidad User, usar esta línea:
+          // { discordId: discordId }
+        ],
       });
 
-      await this.userRepository.save(newUser);
+      if (user) {
+        // Usuario existente - actualizar datos de Discord si es necesario
+        if (!user.isActive) {
+          return {
+            success: false,
+            message: 'Cuenta inactiva. Contacte al administrador.',
+          };
+        }
 
-      // Generar token JWT
-      const token = this.getJwtToken({ id: newUser.id });
+        // Generar token JWT
+        const token = this.getJwtToken({ id: user.id });
 
+        return {
+          success: true,
+          token,
+          user: {
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            isActive: user.isActive,
+            roles: user.roles,
+          },
+          message: 'Login exitoso con Discord',
+        };
+      } else {
+        // Usuario nuevo - crear cuenta
+        if (!email) {
+          return {
+            success: false,
+            message: 'Email requerido para crear cuenta',
+          };
+        }
+
+        // Crear nuevo usuario con datos de Discord
+        const newUser = this.userRepository.create({
+          email: email,
+          fullName: username || email.split('@')[0],
+          password: '', // Sin contraseña para usuarios de Discord
+          isActive: true,
+          roles: ['user'], // Rol por defecto
+          // Si tienes campo discordId, agregar:
+          // discordId: discordId,
+          // avatar: avatar
+        });
+
+        await this.userRepository.save(newUser);
+
+        // Generar token JWT
+        const token = this.getJwtToken({ id: newUser.id });
+
+        return {
+          success: true,
+          token,
+          user: {
+            id: newUser.id,
+            email: newUser.email,
+            fullName: newUser.fullName,
+            isActive: newUser.isActive,
+            roles: newUser.roles,
+          },
+          message: 'Cuenta creada exitosamente con Discord',
+        };
+      }
+    } catch (error) {
+      console.error('Error en handleDiscordLogin:', error);
       return {
-        success: true,
-        token,
-        user: {
-          id: newUser.id,
-          email: newUser.email,
-          fullName: newUser.fullName,
-          isActive: newUser.isActive,
-          roles: newUser.roles
-        },
-        message: 'Cuenta creada exitosamente con Discord'
+        success: false,
+        message: 'Error interno del servidor',
       };
     }
-  } catch (error) {
-    console.error('Error en handleDiscordLogin:', error);
-    return {
-      success: false,
-      message: 'Error interno del servidor'
-    };
   }
-}
 
   // ========================================
   // MÉTODOS PRIVADOS
@@ -464,6 +488,8 @@ async handleDiscordLogin(discordUser: any) {
       throw new BadRequestException('Ya existe un registro con esos datos');
     }
     console.log(error);
-    throw new InternalServerErrorException('Error interno del servidor. Revise los logs');
+    throw new InternalServerErrorException(
+      'Error interno del servidor. Revise los logs',
+    );
   }
 }

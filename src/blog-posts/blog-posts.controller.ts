@@ -12,8 +12,10 @@ import {
   HttpStatus,
   Ip,
   Headers,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
+import { AuthGuard } from '@nestjs/passport';
 
 import { BlogPostsService } from './blog-posts.service';
 import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
@@ -28,16 +30,18 @@ import {
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
+  CategoryDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
-import { UseGuards, Request } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
 import {
   CreatePostDto,
   PostsPaginatioDto,
+  PostSummaryDto,
   UpdatePostDto,
   UpdatePostStatusDto,
 } from './dtos/posts';
+import { GetUser } from '../user/decorators/get-user.decorator';
+import { UserEntity } from '../user/entities/user.entity';
 
 @ApiTags('Posts')
 @Controller('posts')
@@ -51,7 +55,7 @@ export class BlogPostsController {
   @Get('categories')
   async findAllCategories(
     @Query() categoryPaginationDto: CategoryPaginationDto,
-  ): Promise<IBaseResponse<CategoryEntity[]>> {
+  ): Promise<IBaseResponse<CategoryDto[]>> {
     const { entities, counter } = await this.blogPostsService.findAllCategories(
       categoryPaginationDto,
     );
@@ -78,7 +82,7 @@ export class BlogPostsController {
   async findPostsByCategory(
     @Param('id', ParseIntPipe) categoryId: number,
     @Query() paginationDto: CategoryPostsPaginationDto,
-  ): Promise<IBaseResponse<PostEntity[]>> {
+  ): Promise<IBaseResponse<PostSummaryDto[]>> {
     const { entities, counter } =
       await this.blogPostsService.findPostsByCategoryId(
         categoryId,
@@ -125,7 +129,7 @@ export class BlogPostsController {
   @Get()
   async findAllPosts(
     @Query() postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<IBaseResponse<PostEntity[]>> {
+  ): Promise<IBaseResponse<PostSummaryDto[]>> {
     const { entities, counter } =
       await this.blogPostsService.findAllPosts(postsPaginatioDto);
 
@@ -133,8 +137,8 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: postsPaginatioDto.page || 1,
-          lastPage: Math.ceil(counter / (postsPaginatioDto.limit || 10)),
+          page: postsPaginatioDto.page,
+          lastPage: Math.ceil(counter / postsPaginatioDto.limit),
         },
       },
     };
@@ -148,9 +152,13 @@ export class BlogPostsController {
   }
 
   @Post()
+  @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.CREATED)
-  async createPost(@Body() createPostDto: CreatePostDto): Promise<PostEntity> {
-    return this.blogPostsService.createPost(createPostDto);
+  async createPost(
+    @Body() createPostDto: CreatePostDto,
+    @GetUser() user: UserEntity,
+  ): Promise<PostEntity> {
+    return this.blogPostsService.createPost(createPostDto, user);
   }
 
   @Patch(':id')
@@ -162,29 +170,6 @@ export class BlogPostsController {
   }
 
   @Patch(':id/status')
-  @ApiOperation({
-    summary: 'Cambiar el status de un post',
-    description:
-      'Cambia el status de un post específico. El campo publishedAt se maneja automáticamente.',
-  })
-  @ApiParam({
-    name: 'id',
-    description: 'ID del post',
-    example: 1,
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Status del post actualizado exitosamente',
-    type: PostEntity,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Post no encontrado',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Datos de entrada inválidos',
-  })
   async updatePostStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body() updatePostStatusDto: UpdatePostStatusDto,
@@ -210,13 +195,9 @@ export class BlogPostsController {
   async createComment(
     @Param('id', ParseIntPipe) postId: number,
     @Body() createCommentDto: CreateCommentDto,
-    @Request() req,
+    @GetUser() user: UserEntity,
   ): Promise<CommentEntity> {
-    return this.blogPostsService.createComment(
-      postId,
-      createCommentDto,
-      req.user.id, // req.user es el objeto User completo de tu strategy
-    );
+    return this.blogPostsService.createComment(postId, createCommentDto, user);
   }
 
   @Patch('comments/:id')
@@ -247,7 +228,7 @@ export class BlogPostsController {
       postId,
       ipAddress,
       userAgent,
-      isAnonymous: !createLikeDto?.user,
+      isAnonymous: !createLikeDto?.userId,
       ...createLikeDto,
     };
 
@@ -257,12 +238,12 @@ export class BlogPostsController {
   @Post(':id/unlike')
   async unlikePost(
     @Param('id', ParseIntPipe) postId: number,
-    @Body() body: { user?: string },
+    @Body() body: { userId?: string },
     @Ip() ipAddress: string,
   ): Promise<void> {
     return this.blogPostsService.removeLikeByUserOrIp(
       postId,
-      body?.user,
+      body?.userId,
       ipAddress,
     );
   }
