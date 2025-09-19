@@ -19,7 +19,6 @@ describe('PostEntity', () => {
     post.slug = 'test-post';
     post.content = 'This is test content';
     post.excerpt = 'Test excerpt';
-    post.featuredImage = 'https://example.com/image.jpg';
     post.status = PostStatus.PUBLISHED;
     post.isFeatured = true;
     post.isActive = true;
@@ -36,7 +35,6 @@ describe('PostEntity', () => {
     expect(post.slug).toBe('test-post');
     expect(post.content).toBe('This is test content');
     expect(post.excerpt).toBe('Test excerpt');
-    expect(post.featuredImage).toBe('https://example.com/image.jpg');
     expect(post.status).toBe(PostStatus.PUBLISHED);
     expect(post.isFeatured).toBe(true);
     expect(post.isActive).toBe(true);
@@ -188,7 +186,6 @@ describe('PostEntity', () => {
     const post = new PostEntity();
 
     expect(post.excerpt).toBeUndefined();
-    expect(post.featuredImage).toBeUndefined();
     expect(post.author).toBeUndefined();
     expect(post.publishedAt).toBeUndefined();
   });

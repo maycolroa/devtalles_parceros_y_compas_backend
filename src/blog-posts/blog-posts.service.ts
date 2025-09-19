@@ -63,7 +63,6 @@ export class BlogPostsService {
       title: post.title,
       slug: post.slug,
       excerpt: post.excerpt,
-      featuredImage: post.featuredImage,
       status: post.status,
       isFeatured: post.isFeatured,
       viewsCount: post.viewsCount,

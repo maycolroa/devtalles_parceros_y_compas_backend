@@ -39,7 +39,6 @@ async function bootstrap() {
     }),
   );
 
-  // Log para debugging CORS
   logger.log('🌐 CORS configurado para:');
   logger.log('- http://localhost:5173');
   logger.log('- http://localhost:8080');

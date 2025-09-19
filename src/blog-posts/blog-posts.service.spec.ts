@@ -32,7 +32,6 @@ const mockPost: PostEntity = {
   slug: 'test-post',
   content: 'Test content',
   excerpt: 'Test excerpt',
-  featuredImage: 'test-image.jpg',
   status: PostStatus.PUBLISHED,
   isFeatured: false,
   isActive: true,

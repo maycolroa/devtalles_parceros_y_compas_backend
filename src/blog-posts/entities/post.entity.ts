@@ -33,9 +33,6 @@ export class PostEntity {
   @Column({ type: 'text', nullable: true })
   excerpt: string;
 
-  @Column({ length: 500, nullable: true })
-  featuredImage: string;
-
   @Column({
     type: 'enum',
     enum: PostStatus,

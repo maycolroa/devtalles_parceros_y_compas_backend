@@ -4,7 +4,6 @@ import {
   IsOptional,
   IsArray,
   IsBoolean,
-  IsUrl,
   IsEnum,
   MaxLength,
   MinLength,
@@ -26,11 +25,6 @@ export class CreatePostDto {
   @IsString()
   @MaxLength(500)
   excerpt?: string;
-
-  @IsOptional()
-  @IsUrl()
-  @MaxLength(500)
-  featuredImage?: string;
 
   @IsOptional()
   @IsEnum(PostStatus)

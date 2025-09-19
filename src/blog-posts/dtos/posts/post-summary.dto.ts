@@ -7,7 +7,6 @@ export class PostSummaryDto {
   title: string;
   slug: string;
   excerpt: string;
-  featuredImage: string | null;
   status: PostStatus;
   isFeatured: boolean;
   viewsCount: number;

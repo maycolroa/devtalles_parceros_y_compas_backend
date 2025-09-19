@@ -20,7 +20,6 @@ describe('CreatePostDto', () => {
     dto.title = 'Complete Post Title';
     dto.content = 'Complete post content with all fields.';
     dto.excerpt = 'This is a valid excerpt for the post.';
-    dto.featuredImage = 'https://example.com/image.jpg';
     dto.status = PostStatus.PUBLISHED;
     dto.isFeatured = true;
     dto.categoryIds = [1, 2, 3];
@@ -98,23 +97,6 @@ describe('CreatePostDto', () => {
     expect(excerptError).toBeDefined();
     expect(excerptError?.constraints).toEqual({
       maxLength: 'excerpt must be shorter than or equal to 500 characters',
-    });
-  });
-
-  it('should not validate with invalid featuredImage URL', async () => {
-    const dto = new CreatePostDto();
-    dto.title = 'Valid Title';
-    dto.content = 'Valid content.';
-    dto.featuredImage = 'not-a-valid-url';
-
-    const errors = await validate(dto);
-    const imageError = errors.find(
-      (error) => error.property === 'featuredImage',
-    );
-
-    expect(imageError).toBeDefined();
-    expect(imageError?.constraints).toEqual({
-      isUrl: 'featuredImage must be a URL address',
     });
   });
 
