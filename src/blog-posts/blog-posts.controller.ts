@@ -156,8 +156,6 @@ export class BlogPostsController {
     @Body() createPostDto: CreatePostDto,
     @GetUser() user: User,
   ): Promise<PostEntity> {
-    console.log(user);
-    throw new Error('Simulated error for testing purposes');
     return this.blogPostsService.createPost(createPostDto, user);
   }
 

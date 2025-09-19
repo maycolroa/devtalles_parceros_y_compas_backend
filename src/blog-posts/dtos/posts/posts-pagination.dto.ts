@@ -46,9 +46,4 @@ export class PostsPaginatioDto extends PaginationDto {
     return undefined;
   })
   isFeatured?: boolean;
-
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
-  authorId?: number;
 }

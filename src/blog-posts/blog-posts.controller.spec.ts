@@ -11,8 +11,17 @@ import {
   CategoryPaginationDto,
 } from './dtos/categories';
 import { PostStatus } from './enums';
+import { User } from '../user/entities/user.entity';
 
 // Mock data
+const mockUser: User = {
+  id: 'test-user-uuid-123',
+  email: 'test@example.com',
+  fullName: 'Test User',
+  isActive: true,
+  roles: ['user'],
+};
+
 const mockPost: PostEntity = {
   id: 1,
   title: 'Test Post',
@@ -24,7 +33,7 @@ const mockPost: PostEntity = {
   isFeatured: false,
   isActive: true,
   viewsCount: 0,
-  authorId: 1,
+  author: mockUser,
   publishedAt: new Date(),
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -247,9 +256,9 @@ describe('BlogPostsController', () => {
       };
       mockBlogPostsService.createPost.mockResolvedValue(mockPost);
 
-      const result = await controller.createPost(createPostDto);
+      const result = await controller.createPost(createPostDto, mockUser);
 
-      expect(service.createPost).toHaveBeenCalledWith(createPostDto);
+      expect(service.createPost).toHaveBeenCalledWith(createPostDto, mockUser);
       expect(result).toBe(mockPost);
     });
   });

@@ -9,6 +9,7 @@ import {
   CommentEntity,
   LikeEntity,
 } from './entities';
+import { UserModule } from '../user/user.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import {
       CommentEntity,
       LikeEntity,
     ]),
+    UserModule,
   ],
   controllers: [BlogPostsController],
   providers: [BlogPostsService],

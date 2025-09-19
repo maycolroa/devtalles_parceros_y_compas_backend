@@ -23,7 +23,6 @@ describe('CreatePostDto', () => {
     dto.featuredImage = 'https://example.com/image.jpg';
     dto.status = PostStatus.PUBLISHED;
     dto.isFeatured = true;
-    dto.authorId = 1;
     dto.categoryIds = [1, 2, 3];
 
     const errors = await validate(dto);
@@ -148,22 +147,6 @@ describe('CreatePostDto', () => {
     expect(featuredError).toBeDefined();
     expect(featuredError?.constraints).toEqual({
       isBoolean: 'isFeatured must be a boolean value',
-    });
-  });
-
-  it('should not validate with non-number authorId', async () => {
-    const dto = new CreatePostDto();
-    dto.title = 'Valid Title';
-    dto.content = 'Valid content.';
-    dto.authorId = 'not-a-number' as unknown as number;
-
-    const errors = await validate(dto);
-    const authorError = errors.find((error) => error.property === 'authorId');
-
-    expect(authorError).toBeDefined();
-    expect(authorError?.constraints).toEqual({
-      isNumber:
-        'authorId must be a number conforming to the specified constraints',
     });
   });
 

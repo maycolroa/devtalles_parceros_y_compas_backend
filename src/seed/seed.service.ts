@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import * as bcrypt from 'bcrypt';
 
 import {
   PostEntity,
@@ -12,9 +13,11 @@ import {
   CommentEntity,
   LikeEntity,
 } from '../blog-posts/entities';
+import { User } from '../user/entities/user.entity';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
 import { PostStatus } from '../blog-posts/enums';
 import {
+  usersData,
   categoriesData,
   postsData,
   commentsData,
@@ -26,6 +29,9 @@ export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
   constructor(
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+
     @InjectRepository(PostEntity)
     private readonly postRepository: Repository<PostEntity>,
 
@@ -44,10 +50,11 @@ export class SeedService {
       this.logger.log('Starting seed process...');
 
       await this._cleanDatabase();
+      const users = await this._seedUsers();
       await this._seedCategories();
-      await this._seedPosts();
-      await this._seedComments();
-      await this._seedLikes();
+      const posts = await this._seedPosts(users);
+      await this._seedComments(posts);
+      await this._seedLikes(posts);
 
       this.logger.log('Seed completed successfully');
       return 'Seed executed successfully';
@@ -58,8 +65,6 @@ export class SeedService {
   }
 
   private async _cleanDatabase(): Promise<void> {
-    this.logger.log('Cleaning database...');
-
     // Delete all likes
     const likes = await this.likeRepository.find();
     if (likes.length > 0) {
@@ -72,7 +77,7 @@ export class SeedService {
       await this.commentRepository.remove(comments);
     }
 
-    // Delete all posts (this will also remove the many-to-many relationships)
+    // Delete all posts
     const posts = await this.postRepository.find();
     if (posts.length > 0) {
       await this.postRepository.remove(posts);
@@ -84,12 +89,30 @@ export class SeedService {
       await this.categoryRepository.remove(categories);
     }
 
-    this.logger.log('Database cleaned');
+    // Delete all users
+    const users = await this.userRepository.find();
+    if (users.length > 0) {
+      await this.userRepository.remove(users);
+    }
+  }
+
+  private async _seedUsers(): Promise<User[]> {
+    const users: User[] = [];
+
+    for (const userData of usersData) {
+      const user = this.userRepository.create({
+        ...userData,
+        password: bcrypt.hashSync(userData.password, 10),
+      });
+      users.push(await this.userRepository.save(user));
+    }
+
+    this.logger.log(`${usersData.length} users created`);
+
+    return users;
   }
 
   private async _seedCategories(): Promise<void> {
-    this.logger.log('Creating categories...');
-
     for (const categoryData of categoriesData) {
       const baseSlug = generateSlug(categoryData.name);
 
@@ -113,12 +136,14 @@ export class SeedService {
     this.logger.log(`${categoriesData.length} categories created`);
   }
 
-  private async _seedPosts(): Promise<void> {
-    this.logger.log('Creating posts...');
-
+  private async _seedPosts(users: User[]): Promise<PostEntity[]> {
     const categories = await this.categoryRepository.find();
+    const createdPosts: PostEntity[] = [];
 
     for (const postData of postsData) {
+      const randomUserIndex = Math.floor(Math.random() * users.length);
+      const author = users[randomUserIndex];
+
       const { categoryIds, ...postInfo } = postData;
 
       const baseSlug = generateSlug(postInfo.title);
@@ -143,59 +168,73 @@ export class SeedService {
         publishedAt:
           postInfo.status === PostStatus.PUBLISHED ? new Date() : null,
         categories: postCategories,
+        author: author,
       });
 
-      await this.postRepository.save(post);
+      const savedPost = await this.postRepository.save(post);
+      createdPosts.push(savedPost);
     }
 
     this.logger.log(`${postsData.length} posts created`);
+    return createdPosts;
   }
 
-  private async _seedComments(): Promise<void> {
-    this.logger.log('Creating comments...');
-
-    const posts = await this.postRepository.find();
-
+  private async _seedComments(posts: PostEntity[]): Promise<void> {
     for (const commentData of commentsData) {
-      const post = posts.find((p) => p.id === commentData.postId);
+      const randomPostIndex = Math.floor(Math.random() * posts.length);
+      const post = posts[randomPostIndex];
 
-      if (post) {
-        const comment = this.commentRepository.create({
-          ...commentData,
-          post,
-        });
+      const comment = this.commentRepository.create({
+        user: commentData.user,
+        content: commentData.content,
+        post,
+      });
 
-        await this.commentRepository.save(comment);
-      }
+      await this.commentRepository.save(comment);
     }
 
     this.logger.log(`${commentsData.length} comments created`);
   }
 
-  private async _seedLikes(): Promise<void> {
-    this.logger.log('Creating likes...');
-
-    const posts = await this.postRepository.find();
+  private async _seedLikes(posts: PostEntity[]): Promise<void> {
+    const usedCombinations = new Set<string>();
 
     for (const likeData of likesData) {
-      const post = posts.find((p) => p.id === likeData.postId);
+      let attempts = 0;
+      let randomPostIndex: number;
+      let post: PostEntity;
+      let combinationKey: string;
 
-      if (post) {
+      do {
+        randomPostIndex = Math.floor(Math.random() * posts.length);
+        post = posts[randomPostIndex];
+        combinationKey = `${likeData.ipAddress}-${post.id}`;
+        attempts++;
+
+        if (attempts > 10) {
+          this.logger.warn(
+            `Skipping like for IP ${likeData.ipAddress} due to duplicate constraints`,
+          );
+          break;
+        }
+      } while (usedCombinations.has(combinationKey));
+
+      if (attempts <= 10) {
+        usedCombinations.add(combinationKey);
+
         const like = this.likeRepository.create({
-          ...likeData,
+          ipAddress: likeData.ipAddress,
           post,
         });
 
         await this.likeRepository.save(like);
       }
     }
-
     this.logger.log(`${likesData.length} likes created`);
   }
 
   async cleanAllData(): Promise<string> {
     try {
-      this.logger.log('Cleaning entire database...');
       await this._cleanDatabase();
       this.logger.log('Database cleaned completely');
       return 'Database cleaned successfully';

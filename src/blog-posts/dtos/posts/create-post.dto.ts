@@ -37,13 +37,9 @@ export class CreatePostDto {
   status?: PostStatus = PostStatus.DRAFT;
 
   @IsOptional()
+  @IsOptional()
   @IsBoolean()
   isFeatured?: boolean = false;
-
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
-  authorId?: number;
 
   @IsOptional()
   @IsArray()

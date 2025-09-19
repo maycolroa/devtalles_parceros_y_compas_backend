@@ -24,7 +24,6 @@ describe('PostEntity', () => {
     post.isFeatured = true;
     post.isActive = true;
     post.viewsCount = 100;
-    post.authorId = 1;
     post.publishedAt = new Date('2023-01-01');
     post.categories = [];
     post.comments = [];
@@ -42,7 +41,6 @@ describe('PostEntity', () => {
     expect(post.isFeatured).toBe(true);
     expect(post.isActive).toBe(true);
     expect(post.viewsCount).toBe(100);
-    expect(post.authorId).toBe(1);
     expect(post.publishedAt).toEqual(new Date('2023-01-01'));
     expect(post.categories).toEqual([]);
     expect(post.comments).toEqual([]);
@@ -191,7 +189,7 @@ describe('PostEntity', () => {
 
     expect(post.excerpt).toBeUndefined();
     expect(post.featuredImage).toBeUndefined();
-    expect(post.authorId).toBeUndefined();
+    expect(post.author).toBeUndefined();
     expect(post.publishedAt).toBeUndefined();
   });
 });

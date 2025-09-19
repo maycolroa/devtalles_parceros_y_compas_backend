@@ -56,18 +56,19 @@ export class BlogPostsService {
       sortOrder = 'DESC',
       status,
       isFeatured,
-      authorId,
     } = postsPaginatioDto;
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.categories', 'category')
+      .leftJoinAndSelect('post.author', 'author')
       .leftJoin('post.likes', 'likes')
       .leftJoin('post.comments', 'comments')
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
       .addGroupBy('category.id')
+      .addGroupBy('author.id')
       .where('post.isActive = :isActive', { isActive: true });
 
     if (status) {
@@ -80,10 +81,6 @@ export class BlogPostsService {
 
     if (isFeatured !== undefined) {
       queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
-    }
-
-    if (authorId) {
-      queryBuilder.andWhere('post.authorId = :authorId', { authorId });
     }
 
     if (search) {
@@ -116,7 +113,7 @@ export class BlogPostsService {
   async findPostById(id: number): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
-      relations: ['categories', 'comments', 'likes'],
+      relations: ['categories', 'comments', 'likes', 'author'],
       order: {
         comments: { createdAt: 'DESC' },
       },
@@ -138,8 +135,6 @@ export class BlogPostsService {
     user: User,
   ): Promise<PostEntity> {
     const { categoryIds, ...postData } = createPostDto;
-
-    console.log(user);
 
     const baseSlug = generateSlug(postData.title);
 
@@ -168,6 +163,7 @@ export class BlogPostsService {
       ...postData,
       slug: uniqueSlug,
       publishedAt: postData.status === PostStatus.PUBLISHED ? new Date() : null,
+      author: user, // Asignar el usuario autenticado
     };
 
     const post = this.postRepository.create({
@@ -332,18 +328,19 @@ export class BlogPostsService {
       sortOrder = 'DESC',
       status,
       isFeatured,
-      authorId,
     } = paginationDto;
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
       .leftJoinAndSelect('post.categories', 'category')
+      .leftJoinAndSelect('post.author', 'author')
       .leftJoin('post.likes', 'likes')
       .leftJoin('post.comments', 'comments')
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
       .addGroupBy('category.id')
+      .addGroupBy('author.id')
       .where('post.isActive = :isActive', { isActive: true })
       .andWhere('category.id = :categoryId', { categoryId });
 
@@ -357,10 +354,6 @@ export class BlogPostsService {
 
     if (isFeatured !== undefined) {
       queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
-    }
-
-    if (authorId) {
-      queryBuilder.andWhere('post.authorId = :authorId', { authorId });
     }
 
     if (search) {
