@@ -21,7 +21,7 @@ export class DiscordStrategy extends PassportStrategy(Strategy, 'discord') {
   ): Promise<any> {
     // Extraer información del perfil de Discord
     const { id, username, email, avatar } = profile;
-    
+
     // Crear objeto usuario con datos de Discord
     const user = {
       discordId: id,

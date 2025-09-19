@@ -38,6 +38,9 @@ export class BlogPostsService {
 
     @InjectRepository(LikeEntity)
     private readonly likeRepository: Repository<LikeEntity>,
+
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
   // ================================
@@ -113,7 +116,7 @@ export class BlogPostsService {
   async findPostById(id: number): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
-      relations: ['categories', 'comments', 'likes', 'author'],
+      relations: ['categories', 'comments', 'comments.user', 'likes', 'author'],
       order: {
         comments: { createdAt: 'DESC' },
       },
@@ -447,8 +450,18 @@ export class BlogPostsService {
   ): Promise<CommentEntity> {
     const post = await this.findPostById(postId);
 
+    // Buscar el usuario por el string proporcionado (temporal hasta implementar JWT)
+    const user = await this.userRepository.findOne({
+      where: { id: createCommentDto.user },
+    });
+
+    if (!user) {
+      throw new BadRequestException('User not found');
+    }
+
     const comment = this.commentRepository.create({
-      ...createCommentDto,
+      content: createCommentDto.content,
+      user: user,
       post,
     });
 
@@ -467,6 +480,7 @@ export class BlogPostsService {
   async findCommentById(id: number): Promise<CommentEntity> {
     const comment = await this.commentRepository.findOne({
       where: { id, isActive: true },
+      relations: ['user'],
     });
 
     if (!comment) {

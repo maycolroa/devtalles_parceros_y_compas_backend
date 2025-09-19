@@ -9,5 +9,5 @@ export class CreateCommentDto {
   @IsString()
   @MinLength(2)
   @MaxLength(100)
-  user: string;
+  user: string; // ID del usuario - temporal hasta implementar JWT
 }

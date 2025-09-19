@@ -392,7 +392,7 @@ export class UsersService {
       const { discordId, username, email, avatar } = discordUser;
 
       // Buscar usuario existente por email o discordId
-      let user = await this.userRepository.findOne({
+      const user = await this.userRepository.findOne({
         where: [
           { email: email },
           // Si tienes campo discordId en tu entidad User, usar esta línea:

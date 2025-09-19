@@ -180,12 +180,24 @@ export class SeedService {
   }
 
   private async _seedComments(posts: PostEntity[]): Promise<void> {
+    // Obtener todos los usuarios para asignar a los comentarios
+    const users = await this.userRepository.find({ take: 10 });
+
+    if (users.length === 0) {
+      this.logger.warn('No users found for seeding comments');
+      return;
+    }
+
     for (const commentData of commentsData) {
       const randomPostIndex = Math.floor(Math.random() * posts.length);
       const post = posts[randomPostIndex];
 
+      // Seleccionar un usuario aleatorio
+      const randomUserIndex = Math.floor(Math.random() * users.length);
+      const user = users[randomUserIndex];
+
       const comment = this.commentRepository.create({
-        user: commentData.user,
+        user: user,
         content: commentData.content,
         post,
       });

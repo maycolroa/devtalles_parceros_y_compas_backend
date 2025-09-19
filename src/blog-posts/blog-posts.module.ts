@@ -9,6 +9,7 @@ import {
   CommentEntity,
   LikeEntity,
 } from './entities';
+import { User } from '../user/entities/user.entity';
 import { UserModule } from '../user/user.module';
 
 @Module({
@@ -18,6 +19,7 @@ import { UserModule } from '../user/user.module';
       CategoryEntity,
       CommentEntity,
       LikeEntity,
+      User,
     ]),
     UserModule,
   ],

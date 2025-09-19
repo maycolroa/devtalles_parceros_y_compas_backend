@@ -52,7 +52,6 @@ export class PostEntity {
   @Column({ default: 0 })
   viewsCount: number;
 
-  // Relación Many-to-One con User
   @ManyToOne(() => User, { nullable: true })
   @JoinColumn({ name: 'authorId' })
   author: User;

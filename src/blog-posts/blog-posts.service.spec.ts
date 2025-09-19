@@ -11,11 +11,11 @@ import {
   CommentEntity,
   LikeEntity,
 } from './entities';
+import { User } from '../user/entities/user.entity';
 import { CreatePostDto, PostsPaginatioDto } from './dtos/posts';
 import { CreateCategoryDto, CategoryPaginationDto } from './dtos/categories';
 import { CreateLikeDto } from './dtos/create-like.dto';
 import { PostStatus } from './enums';
-import { User } from '../user/entities/user.entity';
 
 // Mock data
 const mockUser: User = {
@@ -122,6 +122,13 @@ describe('BlogPostsService', () => {
     delete: jest.fn(),
   };
 
+  const mockUserRepository = {
+    find: jest.fn(),
+    findOne: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -141,6 +148,10 @@ describe('BlogPostsService', () => {
         {
           provide: getRepositoryToken(LikeEntity),
           useValue: mockLikeRepository,
+        },
+        {
+          provide: getRepositoryToken(User),
+          useValue: mockUserRepository,
         },
       ],
     }).compile();
@@ -233,7 +244,13 @@ describe('BlogPostsService', () => {
 
       expect(postRepository.findOne).toHaveBeenCalledWith({
         where: { id: 1, isActive: true },
-        relations: ['categories', 'comments', 'likes', 'author'],
+        relations: [
+          'categories',
+          'comments',
+          'comments.user',
+          'likes',
+          'author',
+        ],
         order: {
           comments: { createdAt: 'DESC' },
         },
@@ -507,7 +524,13 @@ describe('BlogPostsService', () => {
 
       expect(postRepository.findOne).toHaveBeenCalledWith({
         where: { id: 1, isActive: true },
-        relations: ['categories', 'comments', 'likes', 'author'],
+        relations: [
+          'categories',
+          'comments',
+          'comments.user',
+          'likes',
+          'author',
+        ],
         order: {
           comments: { createdAt: 'DESC' },
         },
@@ -639,7 +662,13 @@ describe('BlogPostsService', () => {
 
       expect(postRepository.findOne).toHaveBeenCalledWith({
         where: { id: 999, isActive: true },
-        relations: ['categories', 'comments', 'likes', 'author'],
+        relations: [
+          'categories',
+          'comments',
+          'comments.user',
+          'likes',
+          'author',
+        ],
         order: {
           comments: { createdAt: 'DESC' },
         },
