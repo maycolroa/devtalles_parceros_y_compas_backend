@@ -7,8 +7,6 @@ import { SeedModule } from './seed/seed.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { envs, PRODUCTION } from './configs';
 
-console.log('envs.nodeEnv:', envs.nodeEnv);
-
 @Module({
   imports: [
     TypeOrmModule.forRoot({
