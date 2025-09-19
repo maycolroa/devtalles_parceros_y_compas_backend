@@ -6,23 +6,20 @@ import {
   CreateDateColumn,
   Unique,
   Index,
-  JoinColumn,
 } from 'typeorm';
 
 import { PostEntity } from './post.entity';
-import { UserEntity } from '../../user/entities/user.entity';
 
 @Entity('likes')
-@Unique('UQ_USER_POST', ['user', 'post'])
-@Unique('UQ_IP_POST', ['ipAddress', 'post'])
+@Unique(['user', 'post'])
+@Unique(['ipAddress', 'post'])
 @Index(['post', 'createdAt'])
 export class LikeEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => UserEntity, { nullable: true })
-  @JoinColumn({ name: 'userId' })
-  user: UserEntity;
+  @Column({ length: 100, nullable: true })
+  user: string;
 
   @Column({ nullable: true })
   ipAddress: string;

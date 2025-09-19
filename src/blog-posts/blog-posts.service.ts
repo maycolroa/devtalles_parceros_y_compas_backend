@@ -19,17 +19,9 @@ import {
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
-  CategoryDto,
 } from './dtos/categories';
-import {
-  CreatePostDto,
-  PostsPaginatioDto,
-  UpdatePostDto,
-  PostSummaryDto,
-} from './dtos/posts';
+import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
 import { PostStatus } from './enums';
-import { UserDto } from './dtos/users';
-import { UserEntity } from '../user/entities';
 
 @Injectable()
 export class BlogPostsService {
@@ -45,52 +37,7 @@ export class BlogPostsService {
 
     @InjectRepository(LikeEntity)
     private readonly likeRepository: Repository<LikeEntity>,
-
-    @InjectRepository(UserEntity)
-    private readonly userRepository: Repository<UserEntity>,
   ) {}
-
-  // ================================
-  // HELPER METHODS
-  // ================================
-
-  private _transformPostToSummary(post: PostEntity): PostSummaryDto {
-    return new PostSummaryDto({
-      id: post.id,
-      title: post.title,
-      slug: post.slug,
-      excerpt: post.excerpt,
-      status: post.status,
-      isFeatured: post.isFeatured,
-      viewsCount: post.viewsCount,
-      publishedAt: post.publishedAt,
-      categories: post.categories.map((category) =>
-        this._transformCategoryToDto(category, 0),
-      ),
-      author: new UserDto({
-        id: post.author.id,
-        email: post.author.email,
-        fullName: post.author.fullName,
-      }),
-      likesCount: (post as any).likesCount || 0,
-      commentsCount: (post as any).commentsCount || 0,
-      createdAt: post.createdAt,
-      updatedAt: post.updatedAt,
-    });
-  }
-
-  private _transformCategoryToDto(
-    category: CategoryEntity,
-    postsCount?: number,
-  ): CategoryDto {
-    return {
-      id: category.id,
-      name: category.name,
-      slug: category.slug,
-      color: category.color,
-      postsCount: postsCount !== undefined ? Number(postsCount) : 0,
-    };
-  }
 
   // ================================
   // POSTS METHODS
@@ -98,21 +45,21 @@ export class BlogPostsService {
 
   async findAllPosts(
     postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
+  ): Promise<{ entities: PostEntity[]; counter: number }> {
     const {
-      page,
-      limit,
+      page = 1,
+      limit = 10,
       search,
       categoryId,
+      sortBy = 'createdAt',
+      sortOrder = 'DESC',
       status,
       isFeatured,
-      sortBy,
-      sortOrder,
+      authorId,
     } = postsPaginatioDto;
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
-      .leftJoinAndSelect('post.author', 'author')
       .leftJoinAndSelect(
         'post.categories',
         'category',
@@ -124,13 +71,7 @@ export class BlogPostsService {
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
-      .addGroupBy('author.id')
-      .addGroupBy('author.email')
-      .addGroupBy('author.fullName')
       .addGroupBy('category.id')
-      .addGroupBy('category.name')
-      .addGroupBy('category.slug')
-      .addGroupBy('category.color')
       .where('post.isActive = :isActive', { isActive: true });
 
     if (status) {
@@ -143,6 +84,10 @@ export class BlogPostsService {
 
     if (isFeatured !== undefined) {
       queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
+    }
+
+    if (authorId) {
+      queryBuilder.andWhere('post.authorId = :authorId', { authorId });
     }
 
     if (search) {
@@ -166,12 +111,8 @@ export class BlogPostsService {
 
     const entities = await queryBuilder.getMany();
 
-    const transformedEntities = entities.map((post) =>
-      this._transformPostToSummary(post),
-    );
-
     return {
-      entities: transformedEntities,
+      entities,
       counter,
     };
   }
@@ -179,14 +120,7 @@ export class BlogPostsService {
   async findPostById(id: number): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
-      relations: [
-        'categories',
-        'comments',
-        'comments.user',
-        'likes',
-        'likes.user',
-        'author',
-      ],
+      relations: ['categories', 'comments', 'likes'],
       order: {
         comments: { createdAt: 'DESC' },
       },
@@ -203,10 +137,7 @@ export class BlogPostsService {
     return post;
   }
 
-  async createPost(
-    createPostDto: CreatePostDto,
-    user: UserEntity,
-  ): Promise<PostEntity> {
+  async createPost(createPostDto: CreatePostDto): Promise<PostEntity> {
     const { categoryIds, ...postData } = createPostDto;
 
     const baseSlug = generateSlug(postData.title);
@@ -236,7 +167,6 @@ export class BlogPostsService {
       ...postData,
       slug: uniqueSlug,
       publishedAt: postData.status === PostStatus.PUBLISHED ? new Date() : null,
-      author: user, // Asignar el usuario autenticado
     };
 
     const post = this.postRepository.create({
@@ -257,17 +187,10 @@ export class BlogPostsService {
 
     const existingPost = await this.findPostById(id);
 
-    if (
-      postData.slug &&
-      postData.slug.trim() !== '' &&
-      postData.slug !== existingPost.slug
-    ) {
-      const duplicatePost = await this.postRepository
-        .createQueryBuilder('post')
-        .where('post.slug = :slug', { slug: postData.slug })
-        .andWhere('post.id != :id', { id })
-        .andWhere('post.isActive = :isActive', { isActive: true })
-        .getOne();
+    if (postData.slug && postData.slug !== existingPost.slug) {
+      const duplicatePost = await this.postRepository.findOne({
+        where: { slug: postData.slug },
+      });
 
       if (duplicatePost) {
         throw new BadRequestException(
@@ -348,45 +271,34 @@ export class BlogPostsService {
 
   async findAllCategories(
     categoryPaginationDto: CategoryPaginationDto,
-  ): Promise<{ entities: CategoryDto[]; counter: number }> {
-    const { page, limit, name } = categoryPaginationDto;
+  ): Promise<{ entities: CategoryEntity[]; counter: number }> {
+    const { page = 1, limit = 10, name, color } = categoryPaginationDto;
+
+    // Asegurar que son números válidos
+    const pageNum = Number(page) || 1;
+    const limitNum = Number(limit) || 5;
 
     const queryBuilder = this.categoryRepository
       .createQueryBuilder('category')
-      .addSelect((subQuery) => {
-        return subQuery
-          .select('COUNT(post.id)')
-          .from(PostEntity, 'post')
-          .innerJoin('post.categories', 'cat')
-          .where('cat.id = category.id')
-          .andWhere('post.isActive = :postActive', { postActive: true })
-          .andWhere('post.status = :postStatus', {
-            postStatus: PostStatus.PUBLISHED,
-          });
-      }, 'postsCount')
       .where('category.isActive = :isActive', { isActive: true });
 
     if (name) {
       queryBuilder.andWhere('category.slug LIKE :name', { name: `%${name}%` });
     }
 
+    if (color) {
+      queryBuilder.andWhere('category.color = :color', { color });
+    }
+
     queryBuilder.orderBy('category.name', 'ASC');
 
     const counter = await queryBuilder.getCount();
 
-    queryBuilder.skip((page - 1) * limit).take(limit);
+    // Usar los números validados
+    queryBuilder.skip((pageNum - 1) * limitNum).take(limitNum);
 
-    const { entities, raw } = await queryBuilder.getRawAndEntities();
-
-    const transformedEntities = entities.map((category, index) => {
-      const rawData = raw[index];
-      return this._transformCategoryToDto(
-        category,
-        Number(rawData.postsCount) || 0,
-      );
-    });
-
-    return { entities: transformedEntities, counter };
+    const entities = await queryBuilder.getMany();
+    return { entities, counter };
   }
 
   async findCategoryById(id: number): Promise<CategoryEntity> {
@@ -404,7 +316,7 @@ export class BlogPostsService {
   async findPostsByCategoryId(
     categoryId: number,
     paginationDto: CategoryPostsPaginationDto,
-  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
+  ): Promise<{ entities: PostEntity[]; counter: number }> {
     await this.findCategoryById(categoryId);
 
     const {
@@ -415,30 +327,18 @@ export class BlogPostsService {
       sortOrder = 'DESC',
       status,
       isFeatured,
+      authorId,
     } = paginationDto;
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
-      .leftJoinAndSelect('post.author', 'author')
       .leftJoinAndSelect('post.categories', 'category')
       .leftJoin('post.likes', 'likes')
       .leftJoin('post.comments', 'comments')
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
-      .addGroupBy('author.id')
-      .addGroupBy('author.email')
-      .addGroupBy('author.fullName')
-      .addGroupBy('author.isActive')
-      .addGroupBy('author.roles')
       .addGroupBy('category.id')
-      .addGroupBy('category.name')
-      .addGroupBy('category.slug')
-      .addGroupBy('category.description')
-      .addGroupBy('category.color')
-      .addGroupBy('category.isActive')
-      .addGroupBy('category.createdAt')
-      .addGroupBy('category.updatedAt')
       .where('post.isActive = :isActive', { isActive: true })
       .andWhere('category.id = :categoryId', { categoryId });
 
@@ -452,6 +352,10 @@ export class BlogPostsService {
 
     if (isFeatured !== undefined) {
       queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
+    }
+
+    if (authorId) {
+      queryBuilder.andWhere('post.authorId = :authorId', { authorId });
     }
 
     if (search) {
@@ -471,13 +375,8 @@ export class BlogPostsService {
 
     const entities = await queryBuilder.getMany();
 
-    // Transformar entidades a DTOs
-    const transformedEntities = entities.map((post) =>
-      this._transformPostToSummary(post),
-    );
-
     return {
-      entities: transformedEntities,
+      entities,
       counter,
     };
   }
@@ -547,13 +446,13 @@ export class BlogPostsService {
   async createComment(
     postId: number,
     createCommentDto: CreateCommentDto,
-    user: UserEntity,
+    userId: string, // <- Nuevo parámetro
   ): Promise<CommentEntity> {
     const post = await this.findPostById(postId);
 
     const comment = this.commentRepository.create({
       content: createCommentDto.content,
-      user,
+      user: userId, // <- Usar el userId del JWT
       post,
     });
 
@@ -572,7 +471,6 @@ export class BlogPostsService {
   async findCommentById(id: number): Promise<CommentEntity> {
     const comment = await this.commentRepository.findOne({
       where: { id, isActive: true },
-      relations: ['user'],
     });
 
     if (!comment) {
@@ -602,28 +500,14 @@ export class BlogPostsService {
   // ================================
 
   async createLike(createLikeDto: CreateLikeDto): Promise<LikeEntity> {
-    const { postId, userId, ...restLikeData } = createLikeDto;
+    const { postId, ...likeData } = createLikeDto;
 
     const post = await this.findPostById(postId);
 
-    // Validar que el usuario existe si se proporciona userId
-    let user: UserEntity | null = null;
-    if (userId) {
-      user = await this.userRepository.findOne({
-        where: { id: userId },
-      });
-
-      if (!user) {
-        throw new NotFoundException(`User with id ${userId} not found`);
-      }
-    }
-
     const existingLike = await this.likeRepository.findOne({
       where: [
-        ...(userId ? [{ user: { id: userId }, post: { id: postId } }] : []),
-        ...(restLikeData.ipAddress
-          ? [{ ipAddress: restLikeData.ipAddress, post: { id: postId } }]
-          : []),
+        { user: likeData.user, post: { id: postId } },
+        { ipAddress: likeData.ipAddress, post: { id: postId } },
       ],
     });
 
@@ -631,33 +515,30 @@ export class BlogPostsService {
       throw new BadRequestException('Like already exists for this post');
     }
 
-    const likeData = {
-      ...restLikeData,
+    const like = this.likeRepository.create({
+      ...likeData,
       post,
-      ...(user && { user }),
-    };
-
-    const like = this.likeRepository.create(likeData);
+    });
 
     return await this.likeRepository.save(like);
   }
 
   async removeLikeByUserOrIp(
     postId: number,
-    userId?: string,
+    user?: string,
     ipAddress?: string,
   ): Promise<void> {
-    if (!userId && !ipAddress) {
+    if (!user && !ipAddress) {
       throw new BadRequestException(
-        'Either userId or ipAddress must be provided',
+        'Either user or ipAddress must be provided',
       );
     }
 
     let like: LikeEntity | null = null;
 
-    if (userId) {
+    if (user) {
       like = await this.likeRepository.findOne({
-        where: { user: { id: userId }, post: { id: postId } },
+        where: { user, post: { id: postId } },
       });
     }
 
