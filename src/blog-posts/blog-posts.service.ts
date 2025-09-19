@@ -17,7 +17,7 @@ import {
   CreateCommentDto,
   UpdateCommentDto,
   CreateLikeDto,
-  AuthorDto,
+  UserDto,
 } from './dtos';
 import {
   CategoryPaginationDto,
@@ -68,7 +68,7 @@ export class BlogPostsService {
       viewsCount: post.viewsCount,
       publishedAt: post.publishedAt,
       categories: post.categories,
-      author: new AuthorDto({
+      author: new UserDto({
         id: post.author.id,
         email: post.author.email,
         fullName: post.author.fullName,
@@ -115,16 +115,10 @@ export class BlogPostsService {
       .addGroupBy('author.id')
       .addGroupBy('author.email')
       .addGroupBy('author.fullName')
-      .addGroupBy('author.isActive')
-      .addGroupBy('author.roles')
       .addGroupBy('category.id')
       .addGroupBy('category.name')
       .addGroupBy('category.slug')
-      .addGroupBy('category.description')
       .addGroupBy('category.color')
-      .addGroupBy('category.isActive')
-      .addGroupBy('category.createdAt')
-      .addGroupBy('category.updatedAt')
       .where('post.isActive = :isActive', { isActive: true });
 
     if (status) {

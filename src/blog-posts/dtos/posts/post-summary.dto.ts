@@ -1,6 +1,6 @@
 import { PostStatus } from '../../enums';
 import { CategoryEntity } from '../../entities';
-import { AuthorDto } from '../author.dto';
+import { UserDto } from '../user.dto';
 
 export class PostSummaryDto {
   id: number;
@@ -12,7 +12,7 @@ export class PostSummaryDto {
   viewsCount: number;
   publishedAt: Date | null;
   categories: CategoryEntity[];
-  author: AuthorDto;
+  author: UserDto;
   likesCount?: number;
   commentsCount?: number;
   createdAt: Date;

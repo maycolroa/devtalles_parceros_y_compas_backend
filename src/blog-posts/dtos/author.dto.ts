@@ -1,6 +1,6 @@
 import { IsString, IsUUID } from 'class-validator';
 
-export class AuthorDto {
+export class UserDto {
   @IsUUID()
   id: string;
 
@@ -10,7 +10,7 @@ export class AuthorDto {
   @IsString()
   fullName: string;
 
-  constructor(partial: Partial<AuthorDto>) {
+  constructor(partial: Partial<UserDto>) {
     Object.assign(this, partial);
   }
 }
