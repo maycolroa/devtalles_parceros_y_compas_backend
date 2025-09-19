@@ -51,8 +51,8 @@ export class BlogPostsService {
     postsPaginatioDto: PostsPaginatioDto,
   ): Promise<{ entities: PostEntity[]; counter: number }> {
     const {
-      page,
-      limit,
+      page = 1,
+      limit = 10,
       search,
       categoryId,
       sortBy = 'createdAt',
@@ -63,8 +63,12 @@ export class BlogPostsService {
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
-      .leftJoinAndSelect('post.categories', 'category')
-      .leftJoinAndSelect('post.author', 'author')
+      .leftJoinAndSelect(
+        'post.categories',
+        'category',
+        'category.isActive = :categoryActive',
+        { categoryActive: true },
+      )
       .leftJoin('post.likes', 'likes')
       .leftJoin('post.comments', 'comments')
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
@@ -286,7 +290,11 @@ export class BlogPostsService {
   async findAllCategories(
     categoryPaginationDto: CategoryPaginationDto,
   ): Promise<{ entities: CategoryEntity[]; counter: number }> {
-    const { page, limit, name, color } = categoryPaginationDto;
+    const { page = 1, limit = 10, name, color } = categoryPaginationDto;
+
+    // Asegurar que son números válidos
+    const pageNum = Number(page) || 1;
+    const limitNum = Number(limit) || 5;
 
     const queryBuilder = this.categoryRepository
       .createQueryBuilder('category')
@@ -300,13 +308,12 @@ export class BlogPostsService {
       queryBuilder.andWhere('category.color = :color', { color });
     }
 
-    // Sorting
     queryBuilder.orderBy('category.name', 'ASC');
 
     const counter = await queryBuilder.getCount();
 
-    // Pagination
-    queryBuilder.skip((page - 1) * limit).take(limit);
+    // Usar los números validados
+    queryBuilder.skip((pageNum - 1) * limitNum).take(limitNum);
 
     const entities = await queryBuilder.getMany();
     return { entities, counter };
@@ -454,21 +461,13 @@ export class BlogPostsService {
   async createComment(
     postId: number,
     createCommentDto: CreateCommentDto,
+    user: User,
   ): Promise<CommentEntity> {
     const post = await this.findPostById(postId);
 
-    // Buscar el usuario por el string proporcionado (temporal hasta implementar JWT)
-    const user = await this.userRepository.findOne({
-      where: { id: createCommentDto.user },
-    });
-
-    if (!user) {
-      throw new BadRequestException('User not found');
-    }
-
     const comment = this.commentRepository.create({
       content: createCommentDto.content,
-      user: user,
+      user,
       post,
     });
 

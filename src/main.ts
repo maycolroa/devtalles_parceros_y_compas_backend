@@ -3,16 +3,15 @@ import { ValidationPipe } from '@nestjs/common';
 import { Logger } from '@nestjs/common/services/logger.service';
 
 import { AppModule } from './app.module';
+import { envs } from './configs';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
   const logger = new Logger('Bootstrap');
+
+  const app = await NestFactory.create(AppModule);
+
   app.enableCors({
-    origin: [
-      'http://localhost:5173', // URL de tu frontend Vue.js (desarrollo con Vite)
-      'http://localhost:8080', // URL de tu frontend Vue.js (Docker)
-      '*', // ← SOLO PARA TESTING - NUNCA EN PRODUCCIÓN
-    ],
+    origin: ['http://localhost:5173', 'http://localhost:8080', '*'],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     allowedHeaders: [
       'Content-Type',
@@ -20,21 +19,23 @@ async function bootstrap() {
       'Accept',
       'Origin',
       'X-Requested-With',
-      'Cache-Control', // ← AGREGADO: Para resolver el error actual
-      'Pragma', // ← AGREGADO: Header de cache relacionado
-      'Expires', // ← AGREGADO: Header de cache relacionado
-      'If-Modified-Since', // ← AGREGADO: Header de cache relacionado
-      'If-None-Match', // ← AGREGADO: Header de cache relacionado
-      'X-HTTP-Method-Override', // ← AGREGADO: Para métodos HTTP override
-      'Access-Control-Allow-Origin', // ← AGREGADO: Header CORS adicional
+      'Cache-Control',
+      'Pragma',
+      'Expires',
+      'If-Modified-Since',
+      'If-None-Match',
+      'X-HTTP-Method-Override',
+      'Access-Control-Allow-Origin',
     ],
-    credentials: true, // Habilita el intercambio de cookies entre dominios
-    optionsSuccessStatus: 200, // ← AGREGADO: Para compatibilidad con navegadores antiguos
+    credentials: true,
+    optionsSuccessStatus: 200,
   });
 
+  // pipe options
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
+      forbidNonWhitelisted: true,
     }),
   );
 
@@ -46,6 +47,6 @@ async function bootstrap() {
     '📋 Headers permitidos: Content-Type, Authorization, Accept, Origin, X-Requested-With, Cache-Control, Pragma, Expires, If-Modified-Since, If-None-Match',
   );
 
-  await app.listen(process.env.PORT ?? 3000);
+  await app.listen(envs.port);
 }
 void bootstrap();
