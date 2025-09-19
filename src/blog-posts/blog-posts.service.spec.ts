@@ -308,7 +308,6 @@ describe('BlogPostsService', () => {
           title: 'New Post',
           content: 'New content',
           excerpt: 'New excerpt',
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
           slug: expect.any(String),
           categories: [],
         }),
@@ -342,7 +341,6 @@ describe('BlogPostsService', () => {
           title: 'New Post',
           content: 'New content',
           excerpt: 'New excerpt',
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
           slug: expect.any(String),
           categories: [mockCategory],
         }),
@@ -484,7 +482,6 @@ describe('BlogPostsService', () => {
       expect(categoryRepository.create).toHaveBeenCalledWith(
         expect.objectContaining({
           ...createCategoryDto,
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
           slug: expect.any(String),
         }),
       );
@@ -509,7 +506,7 @@ describe('BlogPostsService', () => {
     };
 
     it('should create a like successfully for anonymous user', async () => {
-      const createLikeDto = {
+      const createLikeDto: CreateLikeDto = {
         postId: 1,
         ipAddress: '192.168.1.1',
         userAgent: 'Mozilla/5.0',
@@ -551,7 +548,7 @@ describe('BlogPostsService', () => {
     });
 
     it('should create a like successfully for registered user', async () => {
-      const createLikeDto = {
+      const createLikeDto: CreateLikeDto = {
         postId: 1,
         userId: 'test-user-uuid-123',
         isAnonymous: false,
@@ -587,7 +584,7 @@ describe('BlogPostsService', () => {
     });
 
     it('should throw BadRequestException when like already exists for same IP', async () => {
-      const createLikeDto = {
+      const createLikeDto: CreateLikeDto = {
         postId: 1,
         ipAddress: '192.168.1.1',
         userAgent: 'Mozilla/5.0',
@@ -612,7 +609,7 @@ describe('BlogPostsService', () => {
     });
 
     it('should throw BadRequestException when like already exists for same user', async () => {
-      const createLikeDto = {
+      const createLikeDto: CreateLikeDto = {
         postId: 1,
         userId: 'test-user-uuid-123',
         isAnonymous: false,
@@ -674,7 +671,7 @@ describe('BlogPostsService', () => {
     });
 
     it('should throw NotFoundException when user does not exist', async () => {
-      const createLikeDto = {
+      const createLikeDto: CreateLikeDto = {
         postId: 1,
         userId: 'non-existent-user-id',
         isAnonymous: false,
