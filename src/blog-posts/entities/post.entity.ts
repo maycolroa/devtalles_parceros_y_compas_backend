@@ -52,7 +52,7 @@ export class PostEntity {
   @Column({ default: 0 })
   viewsCount: number;
 
-  @ManyToOne(() => User, { nullable: true })
+  @ManyToOne(() => User, { nullable: true, eager: true })
   @JoinColumn({ name: 'authorId' })
   author: User;
 

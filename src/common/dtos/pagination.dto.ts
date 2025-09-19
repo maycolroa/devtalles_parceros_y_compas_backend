@@ -1,14 +1,19 @@
 import { Type } from 'class-transformer';
-import { IsOptional, IsPositive } from 'class-validator';
+import { IsNumber, IsOptional, Max, Min } from 'class-validator';
+
+import { PAGINATION_DEFAULTS } from '../../constants';
 
 export class PaginationDto {
-  @IsPositive()
-  @IsOptional()
   @Type(() => Number)
-  page?: number;
+  @IsNumber()
+  @Min(1)
+  @IsOptional()
+  page: number = PAGINATION_DEFAULTS.PAGE;
 
-  @IsPositive()
-  @IsOptional()
   @Type(() => Number)
-  limit?: number; 
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  @IsOptional()
+  limit: number = PAGINATION_DEFAULTS.LIMIT;
 }

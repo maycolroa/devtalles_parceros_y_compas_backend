@@ -13,10 +13,9 @@ if (NODE_ENV === PRODUCTION) {
 } else {
   config({ path: '.env' });
 }
-
 interface IEnvVars {
-  NODE_ENV: string;
-  DB_DATABASE: string;
+  ENV: string;
+  DB_NAME: string;
   DB_HOST: string;
   DB_PASSWORD: string;
   DB_PORT: number;
@@ -63,7 +62,7 @@ const envVarsSchema = joi
       then: joi.string().required(),
       otherwise: joi.string().optional(),
     }),
-    DB_DATABASE: joi.when('NODE_ENV', {
+    DB_NAME: joi.when('NODE_ENV', {
       is: DEVELOPMENT,
       then: joi.string().required(),
       otherwise: joi.string().optional(),
@@ -80,6 +79,7 @@ const envVarsSchema = joi
 const { error, value } = envVarsSchema.validate({
   ...process.env,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || JWT_EXPIRES_IN_DEFAULT,
+  ENV: NODE_ENV,
 });
 
 if (error) {
@@ -92,7 +92,7 @@ const envVars: IEnvVars = value;
 
 export const envs = {
   port: envVars.PORT,
-  nodeEnv: envVars.NODE_ENV,
+  nodeEnv: envVars.ENV,
   jwt: {
     secret: envVars.JWT_SECRET,
     expiresIn: envVars.JWT_EXPIRES_IN,
@@ -107,7 +107,7 @@ export const envs = {
     port: envVars.DB_PORT,
     username: envVars.DB_USERNAME,
     password: envVars.DB_PASSWORD,
-    database: envVars.DB_DATABASE,
+    database: envVars.DB_NAME,
     url: envVars.DATABASE_URL,
   },
 };

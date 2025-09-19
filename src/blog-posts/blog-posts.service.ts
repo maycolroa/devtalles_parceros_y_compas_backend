@@ -13,14 +13,24 @@ import {
   LikeEntity,
 } from './entities';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
-import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
+import {
+  CreateCommentDto,
+  UpdateCommentDto,
+  CreateLikeDto,
+  AuthorDto,
+} from './dtos';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
 } from './dtos/categories';
-import { CreatePostDto, PostsPaginatioDto, UpdatePostDto } from './dtos/posts';
+import {
+  CreatePostDto,
+  PostsPaginatioDto,
+  UpdatePostDto,
+  PostSummaryDto,
+} from './dtos/posts';
 import { PostStatus } from './enums';
 import { User } from '../user/entities/user.entity';
 
@@ -44,25 +54,54 @@ export class BlogPostsService {
   ) {}
 
   // ================================
+  // HELPER METHODS
+  // ================================
+
+  private transformPostToSummary(post: PostEntity): PostSummaryDto {
+    return new PostSummaryDto({
+      id: post.id,
+      title: post.title,
+      slug: post.slug,
+      excerpt: post.excerpt,
+      featuredImage: post.featuredImage,
+      status: post.status,
+      isFeatured: post.isFeatured,
+      viewsCount: post.viewsCount,
+      publishedAt: post.publishedAt,
+      categories: post.categories,
+      author: new AuthorDto({
+        id: post.author.id,
+        email: post.author.email,
+        fullName: post.author.fullName,
+      }),
+      likesCount: (post as any).likesCount || 0,
+      commentsCount: (post as any).commentsCount || 0,
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+    });
+  }
+
+  // ================================
   // POSTS METHODS
   // ================================
 
   async findAllPosts(
     postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<{ entities: PostEntity[]; counter: number }> {
+  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
     const {
-      page = 1,
-      limit = 10,
+      page,
+      limit,
       search,
       categoryId,
-      sortBy = 'createdAt',
-      sortOrder = 'DESC',
       status,
       isFeatured,
+      sortBy,
+      sortOrder,
     } = postsPaginatioDto;
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
+      .leftJoinAndSelect('post.author', 'author')
       .leftJoinAndSelect(
         'post.categories',
         'category',
@@ -74,8 +113,19 @@ export class BlogPostsService {
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
-      .addGroupBy('category.id')
       .addGroupBy('author.id')
+      .addGroupBy('author.email')
+      .addGroupBy('author.fullName')
+      .addGroupBy('author.isActive')
+      .addGroupBy('author.roles')
+      .addGroupBy('category.id')
+      .addGroupBy('category.name')
+      .addGroupBy('category.slug')
+      .addGroupBy('category.description')
+      .addGroupBy('category.color')
+      .addGroupBy('category.isActive')
+      .addGroupBy('category.createdAt')
+      .addGroupBy('category.updatedAt')
       .where('post.isActive = :isActive', { isActive: true });
 
     if (status) {
@@ -111,8 +161,12 @@ export class BlogPostsService {
 
     const entities = await queryBuilder.getMany();
 
+    const transformedEntities = entities.map((post) =>
+      this.transformPostToSummary(post),
+    );
+
     return {
-      entities,
+      entities: transformedEntities,
       counter,
     };
   }
@@ -290,11 +344,7 @@ export class BlogPostsService {
   async findAllCategories(
     categoryPaginationDto: CategoryPaginationDto,
   ): Promise<{ entities: CategoryEntity[]; counter: number }> {
-    const { page = 1, limit = 10, name, color } = categoryPaginationDto;
-
-    // Asegurar que son números válidos
-    const pageNum = Number(page) || 1;
-    const limitNum = Number(limit) || 5;
+    const { page, limit, name, color } = categoryPaginationDto;
 
     const queryBuilder = this.categoryRepository
       .createQueryBuilder('category')
@@ -312,8 +362,7 @@ export class BlogPostsService {
 
     const counter = await queryBuilder.getCount();
 
-    // Usar los números validados
-    queryBuilder.skip((pageNum - 1) * limitNum).take(limitNum);
+    queryBuilder.skip((page - 1) * limit).take(limit);
 
     const entities = await queryBuilder.getMany();
     return { entities, counter };
@@ -334,7 +383,7 @@ export class BlogPostsService {
   async findPostsByCategoryId(
     categoryId: number,
     paginationDto: CategoryPostsPaginationDto,
-  ): Promise<{ entities: PostEntity[]; counter: number }> {
+  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
     await this.findCategoryById(categoryId);
 
     const {
@@ -349,15 +398,26 @@ export class BlogPostsService {
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')
-      .leftJoinAndSelect('post.categories', 'category')
       .leftJoinAndSelect('post.author', 'author')
+      .leftJoinAndSelect('post.categories', 'category')
       .leftJoin('post.likes', 'likes')
       .leftJoin('post.comments', 'comments')
       .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
       .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
       .groupBy('post.id')
-      .addGroupBy('category.id')
       .addGroupBy('author.id')
+      .addGroupBy('author.email')
+      .addGroupBy('author.fullName')
+      .addGroupBy('author.isActive')
+      .addGroupBy('author.roles')
+      .addGroupBy('category.id')
+      .addGroupBy('category.name')
+      .addGroupBy('category.slug')
+      .addGroupBy('category.description')
+      .addGroupBy('category.color')
+      .addGroupBy('category.isActive')
+      .addGroupBy('category.createdAt')
+      .addGroupBy('category.updatedAt')
       .where('post.isActive = :isActive', { isActive: true })
       .andWhere('category.id = :categoryId', { categoryId });
 
@@ -390,8 +450,13 @@ export class BlogPostsService {
 
     const entities = await queryBuilder.getMany();
 
+    // Transformar entidades a DTOs
+    const transformedEntities = entities.map((post) =>
+      this.transformPostToSummary(post),
+    );
+
     return {
-      entities,
+      entities: transformedEntities,
       counter,
     };
   }

@@ -7,6 +7,8 @@ import { SeedModule } from './seed/seed.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { envs, PRODUCTION } from './configs';
 
+console.log('envs.nodeEnv:', envs.nodeEnv);
+
 @Module({
   imports: [
     TypeOrmModule.forRoot({
@@ -17,6 +19,7 @@ import { envs, PRODUCTION } from './configs';
             poolSize: 20,
             synchronize: false,
             logging: false,
+            autoLoadEntities: true,
             ssl: {
               rejectUnauthorized: true,
             },
@@ -33,12 +36,10 @@ import { envs, PRODUCTION } from './configs';
             password: envs.db.password,
             database: envs.db.database,
             synchronize: true,
-            logging: true,
+            logging: false,
+            autoLoadEntities: true,
           }),
-      entities: [__dirname + '/**/*.entity{.ts,.js}'],
-      synchronize: false,
     }),
-
     SeedModule,
     UserModule,
     BlogPostsModule,

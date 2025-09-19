@@ -14,7 +14,7 @@ import {
   Headers,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import { ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 
 import { BlogPostsService } from './blog-posts.service';
@@ -35,6 +35,7 @@ import { IBaseResponse } from '../common/interfaces';
 import {
   CreatePostDto,
   PostsPaginatioDto,
+  PostSummaryDto,
   UpdatePostDto,
   UpdatePostStatusDto,
 } from './dtos/posts';
@@ -80,7 +81,7 @@ export class BlogPostsController {
   async findPostsByCategory(
     @Param('id', ParseIntPipe) categoryId: number,
     @Query() paginationDto: CategoryPostsPaginationDto,
-  ): Promise<IBaseResponse<PostEntity[]>> {
+  ): Promise<IBaseResponse<PostSummaryDto[]>> {
     const { entities, counter } =
       await this.blogPostsService.findPostsByCategoryId(
         categoryId,
@@ -127,7 +128,7 @@ export class BlogPostsController {
   @Get()
   async findAllPosts(
     @Query() postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<IBaseResponse<PostEntity[]>> {
+  ): Promise<IBaseResponse<PostSummaryDto[]>> {
     const { entities, counter } =
       await this.blogPostsService.findAllPosts(postsPaginatioDto);
 
@@ -135,8 +136,8 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: postsPaginatioDto.page || 1,
-          lastPage: Math.ceil(counter / (postsPaginatioDto.limit || 10)),
+          page: postsPaginatioDto.page,
+          lastPage: Math.ceil(counter / postsPaginatioDto.limit),
         },
       },
     };
@@ -168,29 +169,6 @@ export class BlogPostsController {
   }
 
   @Patch(':id/status')
-  @ApiOperation({
-    summary: 'Cambiar el status de un post',
-    description:
-      'Cambia el status de un post específico. El campo publishedAt se maneja automáticamente.',
-  })
-  @ApiParam({
-    name: 'id',
-    description: 'ID del post',
-    example: 1,
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Status del post actualizado exitosamente',
-    type: PostEntity,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Post no encontrado',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Datos de entrada inválidos',
-  })
   async updatePostStatus(
     @Param('id', ParseIntPipe) id: number,
     @Body() updatePostStatusDto: UpdatePostStatusDto,
