@@ -29,7 +29,7 @@ import {
   UserFilterDto,
 } from './dto';
 import { GetUser } from './decorators/get-user.decorator';
-import { User } from './entities/user.entity';
+import { UserEntity } from './entities/user.entity';
 
 @Controller('users')
 export class UsersController {
@@ -54,7 +54,7 @@ export class UsersController {
   // Ruta privada protegida con autenticación (original)
   @Get('private')
   @UseGuards(AuthGuard())
-  testingPrivateRoute(@GetUser() user: User) {
+  testingPrivateRoute(@GetUser() user: UserEntity) {
     return {
       message: 'Verificando usuario en consola',
       user,
@@ -107,7 +107,7 @@ export class UsersController {
   // Validar token (útil para el frontend)
   @Get('validate-token')
   @UseGuards(AuthGuard())
-  validateToken(@GetUser() user: User) {
+  validateToken(@GetUser() user: UserEntity) {
     return {
       ok: true,
       valid: true,
@@ -124,7 +124,7 @@ export class UsersController {
   // Obtener perfil del usuario actual
   @Get('profile')
   @UseGuards(AuthGuard())
-  getProfile(@GetUser() user: User) {
+  getProfile(@GetUser() user: UserEntity) {
     return {
       ok: true,
       user: {
@@ -159,7 +159,7 @@ export class UsersController {
   // Obtener estadísticas de usuarios
   @Get('statistics')
   @UseGuards(AuthGuard())
-  async getStatistics(@GetUser() currentUser: User) {
+  async getStatistics(@GetUser() currentUser: UserEntity) {
     // Solo usuarios con rol admin pueden ver estadísticas
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para ver estadísticas');
@@ -173,7 +173,7 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async findAll(
     @Query(new ValidationPipe({ transform: true })) filterDto: UserFilterDto,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Solo usuarios con rol admin pueden listar todos los usuarios
     if (!currentUser.roles.includes('admin')) {
@@ -188,7 +188,7 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async createByAdmin(
     @Body() adminCreateUserDto: AdminCreateUserDto,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Solo usuarios con rol admin pueden crear otros usuarios
     if (!currentUser.roles.includes('admin')) {
@@ -203,7 +203,7 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Admin puede ver cualquier usuario, usuarios normales solo su propio perfil
     if (!currentUser.roles.includes('admin') && currentUser.id !== id) {
@@ -219,7 +219,7 @@ export class UsersController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateUserDto: UpdateUserDto,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Admin puede actualizar cualquier usuario, usuarios normales solo su propio perfil
     if (!currentUser.roles.includes('admin') && currentUser.id !== id) {
@@ -242,7 +242,7 @@ export class UsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Solo admin puede eliminar usuarios
     if (!currentUser.roles.includes('admin')) {
@@ -263,7 +263,7 @@ export class UsersController {
   async toggleStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body('isActive') isActive: boolean,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Solo admin puede cambiar estados
     if (!currentUser.roles.includes('admin')) {
@@ -289,7 +289,7 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async updateProfile(
     @Body() updateUserDto: UpdateUserDto,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     // Usuarios normales no pueden cambiar roles ni estado
     const { roles, isActive, ...allowedUpdates } = updateUserDto;
@@ -302,7 +302,7 @@ export class UsersController {
   @UseGuards(AuthGuard())
   async changePassword(
     @Body('password') newPassword: string,
-    @GetUser() currentUser: User,
+    @GetUser() currentUser: UserEntity,
   ) {
     return this.usersService.update(currentUser.id, { password: newPassword });
   }

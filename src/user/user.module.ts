@@ -6,7 +6,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { UsersService } from './user.service';
 import { UsersController } from './user.controller';
-import { User } from './entities/user.entity';
+import { UserEntity } from './entities/user.entity';
 import { DiscordStrategy } from './strategies/discord.strategy';
 import { envs } from '../configs';
 
@@ -14,7 +14,7 @@ import { envs } from '../configs';
   controllers: [UsersController],
   providers: [UsersService, JwtStrategy, DiscordStrategy],
   imports: [
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([UserEntity]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
       secret: envs.jwt.secret,

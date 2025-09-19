@@ -13,7 +13,6 @@ export class CategoryDto {
   @IsString()
   color: string;
 
-  constructor(partial: Partial<CategoryDto>) {
-    Object.assign(this, partial);
-  }
+  @IsNumber()
+  postsCount: number;
 }

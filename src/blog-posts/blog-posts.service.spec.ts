@@ -11,14 +11,14 @@ import {
   CommentEntity,
   LikeEntity,
 } from './entities';
-import { User } from '../user/entities/user.entity';
+import { UserEntity } from '../user/entities/user.entity';
 import { CreatePostDto, PostsPaginatioDto } from './dtos/posts';
 import { CreateCategoryDto, CategoryPaginationDto } from './dtos/categories';
 import { CreateLikeDto } from './dtos/create-like.dto';
 import { PostStatus } from './enums';
 
 // Mock data
-const mockUser: User = {
+const mockUser: UserEntity = {
   id: 'test-user-uuid-123',
   email: 'test@example.com',
   fullName: 'Test User',
@@ -149,7 +149,7 @@ describe('BlogPostsService', () => {
           useValue: mockLikeRepository,
         },
         {
-          provide: getRepositoryToken(User),
+          provide: getRepositoryToken(UserEntity),
           useValue: mockUserRepository,
         },
       ],

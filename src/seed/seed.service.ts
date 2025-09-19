@@ -13,7 +13,7 @@ import {
   CommentEntity,
   LikeEntity,
 } from '../blog-posts/entities';
-import { User } from '../user/entities/user.entity';
+import { UserEntity } from '../user/entities/user.entity';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
 import { PostStatus } from '../blog-posts/enums';
 import {
@@ -29,8 +29,8 @@ export class SeedService {
   private readonly logger = new Logger(SeedService.name);
 
   constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
 
     @InjectRepository(PostEntity)
     private readonly postRepository: Repository<PostEntity>,
@@ -96,8 +96,8 @@ export class SeedService {
     }
   }
 
-  private async _seedUsers(): Promise<User[]> {
-    const users: User[] = [];
+  private async _seedUsers(): Promise<UserEntity[]> {
+    const users: UserEntity[] = [];
 
     for (const userData of usersData) {
       const user = this.userRepository.create({
@@ -136,7 +136,7 @@ export class SeedService {
     this.logger.log(`${categoriesData.length} categories created`);
   }
 
-  private async _seedPosts(users: User[]): Promise<PostEntity[]> {
+  private async _seedPosts(users: UserEntity[]): Promise<PostEntity[]> {
     const categories = await this.categoryRepository.find();
     const createdPosts: PostEntity[] = [];
 
@@ -217,7 +217,7 @@ export class SeedService {
       let randomPostIndex: number;
       let post: PostEntity;
       let combinationKey: string;
-      let user: User | null = null;
+      let user: UserEntity | null = null;
 
       // Si es un like de usuario registrado, buscar el usuario por email
       if (likeData.userEmail) {

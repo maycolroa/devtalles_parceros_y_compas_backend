@@ -10,7 +10,7 @@ import {
 } from 'typeorm';
 
 import { PostEntity } from './post.entity';
-import { User } from '../../user/entities/user.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 @Entity('likes')
 @Unique('UQ_USER_POST', ['user', 'post'])
@@ -20,9 +20,9 @@ export class LikeEntity {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @ManyToOne(() => User, { nullable: true })
+  @ManyToOne(() => UserEntity, { nullable: true })
   @JoinColumn({ name: 'userId' })
-  user: User;
+  user: UserEntity;
 
   @Column({ nullable: true })
   ipAddress: string;

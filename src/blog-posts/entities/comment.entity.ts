@@ -9,7 +9,7 @@ import {
 } from 'typeorm';
 
 import { PostEntity } from './post.entity';
-import { User } from '../../user/entities/user.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 @Entity('comments')
 export class CommentEntity {
@@ -19,9 +19,9 @@ export class CommentEntity {
   @Column({ type: 'text' })
   content: string;
 
-  @ManyToOne(() => User)
+  @ManyToOne(() => UserEntity)
   @JoinColumn({ name: 'userId' })
-  user: User;
+  user: UserEntity;
 
   @Column({ default: true })
   isActive: boolean;

@@ -17,14 +17,14 @@ import {
   AdminCreateUserDto,
   UserFilterDto,
 } from './dto';
-import { User } from './entities/user.entity';
+import { UserEntity } from './entities/user.entity';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 
 @Injectable()
 export class UsersService {
   constructor(
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
     private readonly jwtService: JwtService,
   ) {}
 

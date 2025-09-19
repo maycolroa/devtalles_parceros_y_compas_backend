@@ -15,7 +15,7 @@ import { CategoryEntity } from './category.entity';
 import { LikeEntity } from './like.entity';
 import { CommentEntity } from './comment.entity';
 import { PostStatus } from '../enums';
-import { User } from '../../user/entities/user.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 @Entity('posts')
 export class PostEntity {
   @PrimaryGeneratedColumn()
@@ -49,9 +49,9 @@ export class PostEntity {
   @Column({ default: 0 })
   viewsCount: number;
 
-  @ManyToOne(() => User, { nullable: true, eager: true })
+  @ManyToOne(() => UserEntity, { nullable: true, eager: true })
   @JoinColumn({ name: 'authorId' })
-  author: User;
+  author: UserEntity;
 
   @Column({ type: 'timestamp', nullable: true })
   publishedAt: Date | null;

@@ -37,8 +37,4 @@ export class CategoryEntity {
 
   @UpdateDateColumn()
   updatedAt: Date;
-
-  get postsCount(): number {
-    return this.posts?.length || 0;
-  }
 }

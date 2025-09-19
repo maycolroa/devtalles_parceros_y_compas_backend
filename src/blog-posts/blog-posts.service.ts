@@ -13,18 +13,13 @@ import {
   LikeEntity,
 } from './entities';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
-import {
-  CreateCommentDto,
-  UpdateCommentDto,
-  CreateLikeDto,
-  UserDto,
-  CategoryDto,
-} from './dtos';
+import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
+  CategoryDto,
 } from './dtos/categories';
 import {
   CreatePostDto,
@@ -33,7 +28,8 @@ import {
   PostSummaryDto,
 } from './dtos/posts';
 import { PostStatus } from './enums';
-import { User } from '../user/entities/user.entity';
+import { UserDto } from './dtos/users';
+import { UserEntity } from '../user/entities';
 
 @Injectable()
 export class BlogPostsService {
@@ -50,8 +46,8 @@ export class BlogPostsService {
     @InjectRepository(LikeEntity)
     private readonly likeRepository: Repository<LikeEntity>,
 
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
+    @InjectRepository(UserEntity)
+    private readonly userRepository: Repository<UserEntity>,
   ) {}
 
   // ================================
@@ -68,14 +64,8 @@ export class BlogPostsService {
       isFeatured: post.isFeatured,
       viewsCount: post.viewsCount,
       publishedAt: post.publishedAt,
-      categories: post.categories.map(
-        (category) =>
-          new CategoryDto({
-            id: category.id,
-            name: category.name,
-            slug: category.slug,
-            color: category.color,
-          }),
+      categories: post.categories.map((category) =>
+        this._transformCategoryToDto(category, 0),
       ),
       author: new UserDto({
         id: post.author.id,
@@ -87,6 +77,19 @@ export class BlogPostsService {
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
     });
+  }
+
+  private _transformCategoryToDto(
+    category: CategoryEntity,
+    postsCount?: number,
+  ): CategoryDto {
+    return {
+      id: category.id,
+      name: category.name,
+      slug: category.slug,
+      color: category.color,
+      postsCount: postsCount !== undefined ? Number(postsCount) : 0,
+    };
   }
 
   // ================================
@@ -202,7 +205,7 @@ export class BlogPostsService {
 
   async createPost(
     createPostDto: CreatePostDto,
-    user: User,
+    user: UserEntity,
   ): Promise<PostEntity> {
     const { categoryIds, ...postData } = createPostDto;
 
@@ -345,19 +348,26 @@ export class BlogPostsService {
 
   async findAllCategories(
     categoryPaginationDto: CategoryPaginationDto,
-  ): Promise<{ entities: CategoryEntity[]; counter: number }> {
-    const { page, limit, name, color } = categoryPaginationDto;
+  ): Promise<{ entities: CategoryDto[]; counter: number }> {
+    const { page, limit, name } = categoryPaginationDto;
 
     const queryBuilder = this.categoryRepository
       .createQueryBuilder('category')
+      .addSelect((subQuery) => {
+        return subQuery
+          .select('COUNT(post.id)')
+          .from(PostEntity, 'post')
+          .innerJoin('post.categories', 'cat')
+          .where('cat.id = category.id')
+          .andWhere('post.isActive = :postActive', { postActive: true })
+          .andWhere('post.status = :postStatus', {
+            postStatus: PostStatus.PUBLISHED,
+          });
+      }, 'postsCount')
       .where('category.isActive = :isActive', { isActive: true });
 
     if (name) {
       queryBuilder.andWhere('category.slug LIKE :name', { name: `%${name}%` });
-    }
-
-    if (color) {
-      queryBuilder.andWhere('category.color = :color', { color });
     }
 
     queryBuilder.orderBy('category.name', 'ASC');
@@ -366,8 +376,17 @@ export class BlogPostsService {
 
     queryBuilder.skip((page - 1) * limit).take(limit);
 
-    const entities = await queryBuilder.getMany();
-    return { entities, counter };
+    const { entities, raw } = await queryBuilder.getRawAndEntities();
+
+    const transformedEntities = entities.map((category, index) => {
+      const rawData = raw[index];
+      return this._transformCategoryToDto(
+        category,
+        Number(rawData.postsCount) || 0,
+      );
+    });
+
+    return { entities: transformedEntities, counter };
   }
 
   async findCategoryById(id: number): Promise<CategoryEntity> {
@@ -528,7 +547,7 @@ export class BlogPostsService {
   async createComment(
     postId: number,
     createCommentDto: CreateCommentDto,
-    user: User,
+    user: UserEntity,
   ): Promise<CommentEntity> {
     const post = await this.findPostById(postId);
 
@@ -588,7 +607,7 @@ export class BlogPostsService {
     const post = await this.findPostById(postId);
 
     // Validar que el usuario existe si se proporciona userId
-    let user: User | null = null;
+    let user: UserEntity | null = null;
     if (userId) {
       user = await this.userRepository.findOne({
         where: { id: userId },

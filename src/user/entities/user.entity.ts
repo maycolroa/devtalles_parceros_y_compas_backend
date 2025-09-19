@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 // Entidad que mapea a la tabla 'users' en la base de datos
 @Entity('users')
-export class User {
+export class UserEntity {
   // Clave primaria generada automáticamente como UUID
   @PrimaryGeneratedColumn('uuid')
   id: string;

@@ -1,6 +1,6 @@
 import { PostStatus } from '../../enums';
-import { UserDto } from '../user.dto';
-import { CategoryDto } from '../category.dto';
+import { CategoryDto } from '../categories';
+import { UserDto } from '../users';
 
 export class PostSummaryDto {
   id: number;

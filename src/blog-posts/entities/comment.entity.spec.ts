@@ -1,6 +1,6 @@
 import { CommentEntity } from './comment.entity';
 import { PostEntity } from './post.entity';
-import { User } from '../../user/entities/user.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 describe('CommentEntity', () => {
   it('should create a CommentEntity instance', () => {
@@ -11,7 +11,7 @@ describe('CommentEntity', () => {
 
   it('should have all required properties', () => {
     const comment = new CommentEntity();
-    const mockUser = new User();
+    const mockUser = new UserEntity();
     mockUser.id = 'user-uuid-123';
     const mockPost = new PostEntity();
     mockPost.id = 1;
@@ -35,7 +35,7 @@ describe('CommentEntity', () => {
 
   it('should serialize to JSON correctly', () => {
     const comment = new CommentEntity();
-    const mockUser = new User();
+    const mockUser = new UserEntity();
     mockUser.id = 'user-uuid-456';
     const mockPost = new PostEntity();
     mockPost.id = 1;

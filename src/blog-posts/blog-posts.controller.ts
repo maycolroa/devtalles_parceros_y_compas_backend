@@ -30,6 +30,7 @@ import {
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
+  CategoryDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
 import {
@@ -40,7 +41,7 @@ import {
   UpdatePostStatusDto,
 } from './dtos/posts';
 import { GetUser } from '../user/decorators/get-user.decorator';
-import { User } from '../user/entities/user.entity';
+import { UserEntity } from '../user/entities/user.entity';
 
 @ApiTags('Posts')
 @Controller('posts')
@@ -54,7 +55,7 @@ export class BlogPostsController {
   @Get('categories')
   async findAllCategories(
     @Query() categoryPaginationDto: CategoryPaginationDto,
-  ): Promise<IBaseResponse<CategoryEntity[]>> {
+  ): Promise<IBaseResponse<CategoryDto[]>> {
     const { entities, counter } = await this.blogPostsService.findAllCategories(
       categoryPaginationDto,
     );
@@ -155,7 +156,7 @@ export class BlogPostsController {
   @HttpCode(HttpStatus.CREATED)
   async createPost(
     @Body() createPostDto: CreatePostDto,
-    @GetUser() user: User,
+    @GetUser() user: UserEntity,
   ): Promise<PostEntity> {
     return this.blogPostsService.createPost(createPostDto, user);
   }
@@ -194,7 +195,7 @@ export class BlogPostsController {
   async createComment(
     @Param('id', ParseIntPipe) postId: number,
     @Body() createCommentDto: CreateCommentDto,
-    @GetUser() user: User,
+    @GetUser() user: UserEntity,
   ): Promise<CommentEntity> {
     return this.blogPostsService.createComment(postId, createCommentDto, user);
   }
