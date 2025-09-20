@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -689,8 +690,19 @@ export class BlogPostsService {
   async updateComment(
     id: number,
     updateCommentDto: UpdateCommentDto,
+    currentUser: UserEntity,
   ): Promise<IComment> {
-    await this.findCommentById(id, { relations: [] });
+    const comment = await this.findCommentById(id, { relations: ['user'] });
+
+    // Authorization check: only comment author or admin can update
+    const isAuthor = comment.user.id === currentUser.id;
+    const isAdmin = currentUser.roles.includes('admin');
+
+    if (!isAuthor && !isAdmin) {
+      throw new ForbiddenException(
+        'You can only update your own comments or you need admin privileges',
+      );
+    }
 
     // validate content
     if (updateCommentDto.content !== undefined) {

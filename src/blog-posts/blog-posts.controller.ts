@@ -18,12 +18,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 
 import { BlogPostsService } from './blog-posts.service';
-import {
-  CategoryEntity,
-  CommentEntity,
-  LikeEntity,
-  PostEntity,
-} from './entities';
+import { CategoryEntity, LikeEntity, PostEntity } from './entities';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
@@ -250,13 +245,14 @@ export class BlogPostsController {
     return this.blogPostsService.createComment(user, postId, createCommentDto);
   }
 
-  // todo: El commentario solo lo puede actualizar el autor del mismo o un admin
   @Patch('comments/:id')
+  @UseGuards(AuthGuard('jwt'))
   async updateComment(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCommentDto: UpdateCommentDto,
+    @GetUser() user: UserEntity,
   ): Promise<IComment> {
-    return this.blogPostsService.updateComment(id, updateCommentDto);
+    return this.blogPostsService.updateComment(id, updateCommentDto, user);
   }
 
   @Delete('comments/:id')
