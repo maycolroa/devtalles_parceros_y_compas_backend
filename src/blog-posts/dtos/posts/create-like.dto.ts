@@ -1,31 +1,15 @@
-import {
-  IsString,
-  IsNumber,
-  IsOptional,
-  IsBoolean,
-  MaxLength,
-} from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateLikeDto {
-  @IsNumber()
-  @Type(() => Number)
-  postId: number;
-
-  @IsOptional()
   @IsString()
-  @MaxLength(100)
-  user?: string; // Nombre del usuario (para usuarios registrados)
-
   @IsOptional()
+  ipAddress?: string;
+
   @IsString()
-  ipAddress?: string; // IP del usuario anónimo
-
   @IsOptional()
-  @IsString()
-  userAgent?: string; // Información del navegador
+  userAgent?: string;
 
-  @IsOptional()
   @IsBoolean()
-  isAnonymous?: boolean = true; // Por defecto es anónimo
+  @IsOptional()
+  isAnonymous?: boolean = true;
 }

@@ -9,10 +9,12 @@ import {
 } from '../blog-posts/entities';
 import { SeedController } from './seed.controller';
 import { SeedService } from './seed.service';
+import { UserEntity } from '../user/entities';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      UserEntity,
       PostEntity,
       CategoryEntity,
       CommentEntity,
