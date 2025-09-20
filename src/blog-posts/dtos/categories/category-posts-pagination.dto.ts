@@ -5,33 +5,30 @@ import { PaginationDto } from '../../../common/dtos';
 import { PostStatus } from '../../enums';
 
 export class CategoryPostsPaginationDto extends PaginationDto {
-  @IsOptional()
   @IsString()
+  @IsOptional()
   search?: string;
 
-  @IsOptional()
   @IsString()
   @IsIn(['createdAt', 'updatedAt', 'viewsCount', 'title', 'publishedAt'])
+  @IsOptional()
   sortBy: string = 'createdAt';
 
-  @IsOptional()
   @IsString()
   @IsIn(['ASC', 'DESC'])
+  @IsOptional()
   sortOrder: 'ASC' | 'DESC' = 'DESC';
 
-  // ---------------
-  // Fields specific to category posts
-  // ---------------
-  @IsOptional()
   @IsEnum(PostStatus)
+  @IsOptional()
   status?: PostStatus;
 
-  @IsOptional()
   @IsBoolean()
   @Transform(({ value }) => {
     if (value === 'true' || value === true) return true;
     if (value === 'false' || value === false) return false;
     return undefined;
   })
+  @IsOptional()
   isFeatured?: boolean;
 }

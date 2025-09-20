@@ -5,7 +5,7 @@ import { PaginationDto } from '../../../common/dtos';
 
 export class CategoryPaginationDto extends PaginationDto {
   @IsString()
-  @IsOptional()
   @Transform(({ value }) => value?.toLowerCase())
+  @IsOptional()
   name?: string;
 }

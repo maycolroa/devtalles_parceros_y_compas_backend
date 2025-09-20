@@ -21,23 +21,22 @@ export class CreatePostDto {
   @IsString()
   content: string;
 
-  @IsOptional()
   @IsString()
   @MaxLength(500)
+  @IsOptional()
   excerpt?: string;
 
-  @IsOptional()
   @IsEnum(PostStatus)
+  @IsOptional()
   status?: PostStatus = PostStatus.DRAFT;
 
-  @IsOptional()
-  @IsOptional()
   @IsBoolean()
+  @IsOptional()
   isFeatured?: boolean = false;
 
-  @IsOptional()
   @IsArray()
   @IsNumber({}, { each: true })
   @Type(() => Number)
+  @IsOptional()
   categoryIds?: number[];
 }

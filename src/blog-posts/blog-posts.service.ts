@@ -14,28 +14,22 @@ import {
 } from './entities';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
 import {
-  CreateCommentDto,
-  UpdateCommentDto,
-  CreateLikeDto,
-  CommentSummaryDto,
-} from './dtos';
-import {
   CategoryPaginationDto,
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
-  CategoryDto,
 } from './dtos/categories';
-import {
-  CreatePostDto,
-  PostsPaginatioDto,
-  UpdatePostDto,
-  PostSummaryDto,
-  PostByIdSummaryDto,
-} from './dtos/posts';
+import { CreatePostDto, PostsPaginationDto, UpdatePostDto } from './dtos/posts';
 import { PostStatus } from './enums';
-import { UserDto } from './dtos/users';
 import { UserEntity } from '../user/entities';
+import { IPostWithoutContent } from './interfaces/post-without-content.interface';
+import { ICategory, IComment, IPost } from './interfaces';
+import {
+  CommentsPaginationDto,
+  CreateCommentDto,
+  CreateLikeDto,
+  UpdateCommentDto,
+} from './dtos/comments';
 
 @Injectable()
 export class BlogPostsService {
@@ -60,8 +54,8 @@ export class BlogPostsService {
   // HELPER METHODS
   // ================================
 
-  private _transformPostToSummary(post: PostEntity): PostSummaryDto {
-    return new PostSummaryDto({
+  private _transformPostToSummary(post: PostEntity): IPostWithoutContent {
+    return {
       id: post.id,
       title: post.title,
       slug: post.slug,
@@ -73,22 +67,22 @@ export class BlogPostsService {
       categories: post.categories.map((category) =>
         this._transformCategoryToDto(category, 0),
       ),
-      author: new UserDto({
+      author: {
         id: post.author.id,
         email: post.author.email,
         fullName: post.author.fullName,
-      }),
+      },
       likesCount: (post as any).likesCount || 0,
       commentsCount: (post as any).commentsCount || 0,
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
-    });
+    };
   }
 
   private _transformCategoryToDto(
     category: CategoryEntity,
     postsCount?: number,
-  ): CategoryDto {
+  ): ICategory {
     return {
       id: category.id,
       name: category.name,
@@ -98,22 +92,22 @@ export class BlogPostsService {
     };
   }
 
-  private _transformCommentToSummary(comment: any): CommentSummaryDto {
-    return new CommentSummaryDto({
+  private _transformCommentToSummary(comment: any): IComment {
+    return {
       id: comment.id,
       content: comment.content,
-      user: new UserDto({
+      user: {
         id: comment.user.id,
         email: comment.user.email,
         fullName: comment.user.fullName,
-      }),
+      },
       createdAt: comment.createdAt,
       updatedAt: comment.updatedAt,
-    });
+    };
   }
 
-  private _transformPostByIdToSummary(post: PostEntity): PostByIdSummaryDto {
-    return new PostByIdSummaryDto({
+  private _transformPostByIdToSummary(post: PostEntity): IPost {
+    return {
       id: post.id,
       title: post.title,
       slug: post.slug,
@@ -123,23 +117,20 @@ export class BlogPostsService {
       isFeatured: post.isFeatured,
       isActive: post.isActive,
       viewsCount: post.viewsCount,
-      author: new UserDto({
+      author: {
         id: post.author.id,
         email: post.author.email,
         fullName: post.author.fullName,
-      }),
+      },
       publishedAt: post.publishedAt,
       categories: post.categories.map((category) =>
         this._transformCategoryToDto(category, 0),
-      ),
-      comments: (post.comments || []).map((comment) =>
-        this._transformCommentToSummary(comment),
       ),
       likesCount: post.likes?.length || 0,
       commentsCount: post.comments?.length || 0,
       createdAt: post.createdAt,
       updatedAt: post.updatedAt,
-    });
+    };
   }
 
   // ================================
@@ -147,8 +138,8 @@ export class BlogPostsService {
   // ================================
 
   async findAllPosts(
-    postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
+    postsPaginatioDto: PostsPaginationDto,
+  ): Promise<{ entities: IPostWithoutContent[]; counter: number }> {
     const {
       page,
       limit,
@@ -226,6 +217,16 @@ export class BlogPostsService {
     };
   }
 
+  async validateExistencePost(id: number): Promise<void> {
+    const post = await this.postRepository.findOne({
+      where: { id, isActive: true },
+    });
+
+    if (!post) {
+      throw new NotFoundException(`Post with ID ${id} not found`);
+    }
+  }
+
   async findPostById(id: number): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
@@ -253,9 +254,43 @@ export class BlogPostsService {
     return post;
   }
 
-  async findPostByIdSummary(id: number): Promise<PostByIdSummaryDto> {
+  async findPostByIdSummary(id: number): Promise<IPost> {
     const post = await this.findPostById(id);
     return this._transformPostByIdToSummary(post);
+  }
+
+  async findCommentsByPostId(
+    postId: number,
+    commentsPaginationDto: CommentsPaginationDto,
+  ): Promise<{ entities: IComment[]; counter: number }> {
+    await this.validateExistencePost(postId);
+
+    const { page, limit, sortBy, sortOrder } = commentsPaginationDto;
+
+    const queryBuilder = this.commentRepository
+      .createQueryBuilder('comment')
+      .leftJoinAndSelect('comment.user', 'user')
+      .where('comment.post.id = :postId', { postId })
+      .andWhere('comment.isActive = :isActive', { isActive: true });
+
+    // Sorting
+    queryBuilder.orderBy(`comment.${sortBy}`, sortOrder);
+
+    const counter = await queryBuilder.getCount();
+
+    // Pagination
+    queryBuilder.skip((page - 1) * limit).take(limit);
+
+    const entities = await queryBuilder.getMany();
+
+    const transformedEntities = entities.map((comment) =>
+      this._transformCommentToSummary(comment),
+    );
+
+    return {
+      entities: transformedEntities,
+      counter,
+    };
   }
 
   async createPost(
@@ -403,7 +438,7 @@ export class BlogPostsService {
 
   async findAllCategories(
     categoryPaginationDto: CategoryPaginationDto,
-  ): Promise<{ entities: CategoryDto[]; counter: number }> {
+  ): Promise<{ entities: ICategory[]; counter: number }> {
     const { page, limit, name } = categoryPaginationDto;
 
     const queryBuilder = this.categoryRepository
@@ -458,19 +493,12 @@ export class BlogPostsService {
 
   async findPostsByCategoryId(
     categoryId: number,
-    paginationDto: CategoryPostsPaginationDto,
-  ): Promise<{ entities: PostSummaryDto[]; counter: number }> {
+    categoryPostsPaginationDto: CategoryPostsPaginationDto,
+  ): Promise<{ entities: IPostWithoutContent[]; counter: number }> {
     await this.findCategoryById(categoryId);
 
-    const {
-      page = 1,
-      limit = 10,
-      search,
-      sortBy = 'createdAt',
-      sortOrder = 'DESC',
-      status,
-      isFeatured,
-    } = paginationDto;
+    const { page, limit, search, sortBy, sortOrder, status, isFeatured } =
+      categoryPostsPaginationDto;
 
     const queryBuilder = this.postRepository
       .createQueryBuilder('post')

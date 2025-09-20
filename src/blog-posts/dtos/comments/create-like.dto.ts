@@ -6,19 +6,19 @@ export class CreateLikeDto {
   @Type(() => Number)
   postId: number;
 
-  @IsOptional()
   @IsString()
-  userId?: string; // ID del usuario (para usuarios registrados)
+  @IsOptional()
+  userId?: string;
 
-  @IsOptional()
   @IsString()
-  ipAddress?: string; // IP del usuario anónimo
+  @IsOptional()
+  ipAddress?: string;
 
-  @IsOptional()
   @IsString()
+  @IsOptional()
   userAgent?: string;
 
-  @IsOptional()
   @IsBoolean()
-  isAnonymous?: boolean = true; // Por defecto es anónimo
+  @IsOptional()
+  isAnonymous?: boolean = true;
 }

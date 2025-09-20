@@ -4,6 +4,9 @@ export interface IBaseResponse<T = any> {
     pagination?: {
       page: number;
       lastPage: number;
+      sortBy?: string;
+      sortOrder?: 'ASC' | 'DESC';
+      name?: string;
     };
   };
 }

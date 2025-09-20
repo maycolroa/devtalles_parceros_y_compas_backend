@@ -12,15 +12,15 @@ export class CreateCategoryDto {
   @MaxLength(100)
   name: string;
 
-  @IsOptional()
   @IsString()
   @MaxLength(500)
+  @IsOptional()
   description?: string;
 
-  @IsOptional()
   @IsString()
   @Matches(/^#[0-9A-Fa-f]{6}$/, {
     message: 'color must be a valid hex color (e.g., #FF5733)',
   })
+  @IsOptional()
   color?: string;
 }

@@ -18,7 +18,6 @@ import { ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
 
 import { BlogPostsService } from './blog-posts.service';
-import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
 import {
   CategoryEntity,
   CommentEntity,
@@ -30,19 +29,24 @@ import {
   CreateCategoryDto,
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
-  CategoryDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
 import {
   CreatePostDto,
-  PostsPaginatioDto,
-  PostSummaryDto,
-  PostByIdSummaryDto,
+  PostsPaginationDto,
   UpdatePostDto,
   UpdatePostStatusDto,
 } from './dtos/posts';
 import { GetUser } from '../user/decorators/get-user.decorator';
 import { UserEntity } from '../user/entities/user.entity';
+import { ICategory, IComment, IPost } from './interfaces';
+import { IPostWithoutContent } from './interfaces/post-without-content.interface';
+import {
+  CommentsPaginationDto,
+  CreateCommentDto,
+  CreateLikeDto,
+  UpdateCommentDto,
+} from './dtos/comments';
 
 @ApiTags('Posts')
 @Controller('posts')
@@ -56,7 +60,7 @@ export class BlogPostsController {
   @Get('categories')
   async findAllCategories(
     @Query() categoryPaginationDto: CategoryPaginationDto,
-  ): Promise<IBaseResponse<CategoryDto[]>> {
+  ): Promise<IBaseResponse<ICategory[]>> {
     const { entities, counter } = await this.blogPostsService.findAllCategories(
       categoryPaginationDto,
     );
@@ -67,6 +71,7 @@ export class BlogPostsController {
         pagination: {
           page: categoryPaginationDto.page || 1,
           lastPage: Math.ceil(counter / (categoryPaginationDto.limit || 10)),
+          name: categoryPaginationDto.name,
         },
       },
     };
@@ -82,20 +87,22 @@ export class BlogPostsController {
   @Get('categories/:id/posts')
   async findPostsByCategory(
     @Param('id', ParseIntPipe) categoryId: number,
-    @Query() paginationDto: CategoryPostsPaginationDto,
-  ): Promise<IBaseResponse<PostSummaryDto[]>> {
+    @Query() categoryPostsPaginationDto: CategoryPostsPaginationDto,
+  ): Promise<IBaseResponse<IPostWithoutContent[]>> {
     const { entities, counter } =
       await this.blogPostsService.findPostsByCategoryId(
         categoryId,
-        paginationDto,
+        categoryPostsPaginationDto,
       );
 
     return {
       data: entities,
       meta: {
         pagination: {
-          page: paginationDto.page || 1,
-          lastPage: Math.ceil(counter / (paginationDto.limit || 10)),
+          page: categoryPostsPaginationDto.page || 1,
+          lastPage: Math.ceil(
+            counter / (categoryPostsPaginationDto.limit || 10),
+          ),
         },
       },
     };
@@ -129,27 +136,49 @@ export class BlogPostsController {
 
   @Get()
   async findAllPosts(
-    @Query() postsPaginatioDto: PostsPaginatioDto,
-  ): Promise<IBaseResponse<PostSummaryDto[]>> {
+    @Query() postsPaginationDto: PostsPaginationDto,
+  ): Promise<IBaseResponse<IPostWithoutContent[]>> {
     const { entities, counter } =
-      await this.blogPostsService.findAllPosts(postsPaginatioDto);
+      await this.blogPostsService.findAllPosts(postsPaginationDto);
 
     return {
       data: entities,
       meta: {
         pagination: {
-          page: postsPaginatioDto.page,
-          lastPage: Math.ceil(counter / postsPaginatioDto.limit),
+          page: postsPaginationDto.page,
+          lastPage: Math.ceil(counter / postsPaginationDto.limit),
         },
       },
     };
   }
 
   @Get(':id')
-  async findPostById(
-    @Param('id', ParseIntPipe) id: number,
-  ): Promise<PostByIdSummaryDto> {
+  async findPostById(@Param('id', ParseIntPipe) id: number): Promise<IPost> {
     return this.blogPostsService.findPostByIdSummary(id);
+  }
+
+  @Get(':id/comments')
+  async findCommentsByPostId(
+    @Param('id', ParseIntPipe) id: number,
+    @Query() commentsPaginationDto: CommentsPaginationDto,
+  ): Promise<IBaseResponse<IComment[]>> {
+    const { entities, counter } =
+      await this.blogPostsService.findCommentsByPostId(
+        id,
+        commentsPaginationDto,
+      );
+
+    return {
+      data: entities,
+      meta: {
+        pagination: {
+          page: commentsPaginationDto.page || 1,
+          lastPage: Math.ceil(counter / (commentsPaginationDto.limit || 10)),
+          sortBy: commentsPaginationDto.sortBy,
+          sortOrder: commentsPaginationDto.sortOrder,
+        },
+      },
+    };
   }
 
   @Post()
