@@ -1,5 +1,6 @@
 import { LikeEntity } from '../like.entity';
 import { PostEntity } from '../post.entity';
+import { UserEntity } from '../../../user/entities/user.entity';
 
 describe('LikeEntity', () => {
   it('should create a LikeEntity instance', () => {
@@ -11,10 +12,14 @@ describe('LikeEntity', () => {
   it('should have all required properties', () => {
     const like = new LikeEntity();
     const mockPost = new PostEntity();
+    const mockUser = new UserEntity();
+
     mockPost.id = 1;
+    mockUser.id = 'user-uuid-123';
+    mockUser.email = 'user123@example.com';
 
     like.id = 1;
-    like.user = 'user123';
+    like.user = mockUser;
     like.ipAddress = '192.168.1.1';
     like.userAgent =
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
@@ -23,7 +28,7 @@ describe('LikeEntity', () => {
     like.createdAt = new Date('2023-01-01T00:00:00Z');
 
     expect(like.id).toBe(1);
-    expect(like.user).toBe('user123');
+    expect(like.user).toBe(mockUser);
     expect(like.ipAddress).toBe('192.168.1.1');
     expect(like.userAgent).toBe(
       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
@@ -36,10 +41,14 @@ describe('LikeEntity', () => {
   it('should serialize to JSON correctly', () => {
     const like = new LikeEntity();
     const mockPost = new PostEntity();
+    const mockUser = new UserEntity();
+
     mockPost.id = 1;
+    mockUser.id = 'user-uuid-456';
+    mockUser.email = 'testuser@example.com';
 
     like.id = 1;
-    like.user = 'testuser';
+    like.user = mockUser;
     like.ipAddress = '10.0.0.1';
     like.userAgent = 'Chrome/91.0.4472.124';
     like.isAnonymous = true;
@@ -48,7 +57,7 @@ describe('LikeEntity', () => {
 
     const expectedJson = {
       id: 1,
-      user: 'testuser',
+      user: mockUser,
       ipAddress: '10.0.0.1',
       userAgent: 'Chrome/91.0.4472.124',
       isAnonymous: true,
@@ -83,15 +92,14 @@ describe('LikeEntity', () => {
     mockPost.id = 1;
 
     like.id = 1;
-    // For nullable fields, we'll test with empty strings instead of null/undefined
-    like.user = '';
+    // For anonymous likes, user is not set (undefined)
     like.ipAddress = '203.0.113.1';
     like.userAgent = 'Safari/14.1.2';
     like.isAnonymous = true;
     like.post = mockPost;
     like.createdAt = new Date('2023-01-01T00:00:00Z');
 
-    expect(like.user).toBe('');
+    expect(like.user).toBeUndefined();
     expect(like.isAnonymous).toBe(true);
     expect(like.ipAddress).toBe('203.0.113.1');
     expect(like.post).toBe(mockPost);
@@ -100,17 +108,22 @@ describe('LikeEntity', () => {
   it('should handle registered user likes', () => {
     const like = new LikeEntity();
     const mockPost = new PostEntity();
+    const mockUser = new UserEntity();
+
     mockPost.id = 1;
+    mockUser.id = 'user-uuid-789';
+    mockUser.email = 'registered_user_456@example.com';
 
     like.id = 1;
-    like.user = 'registered_user_456';
+    like.user = mockUser;
     like.ipAddress = '';
     like.userAgent = 'Firefox/89.0';
     like.isAnonymous = false;
     like.post = mockPost;
     like.createdAt = new Date('2023-01-01T00:00:00Z');
 
-    expect(like.user).toBe('registered_user_456');
+    expect(like.user).toBe(mockUser);
+    expect(like.user.email).toBe('registered_user_456@example.com');
     expect(like.isAnonymous).toBe(false);
     expect(like.ipAddress).toBe('');
     expect(like.post).toBe(mockPost);

@@ -3,6 +3,7 @@ import { CategoryEntity } from '../category.entity';
 import { CommentEntity } from '../comment.entity';
 import { LikeEntity } from '../like.entity';
 import { PostStatus } from '../../enums';
+import { UserEntity } from '../../../user/entities/user.entity';
 
 describe('PostEntity', () => {
   it('should create a PostEntity instance', () => {
@@ -61,87 +62,6 @@ describe('PostEntity', () => {
     expect(post.viewsCount).toBe(0);
   });
 
-  describe('likesCount getter', () => {
-    it('should return 0 when likes is undefined', () => {
-      const post = new PostEntity();
-
-      expect(post.likesCount).toBe(0);
-    });
-
-    it('should return 0 when likes array is empty', () => {
-      const post = new PostEntity();
-      post.likes = [];
-
-      expect(post.likesCount).toBe(0);
-    });
-
-    it('should return correct count when likes exist', () => {
-      const post = new PostEntity();
-      const like1 = new LikeEntity();
-      const like2 = new LikeEntity();
-      const like3 = new LikeEntity();
-
-      like1.id = 1;
-      like2.id = 2;
-      like3.id = 3;
-
-      post.likes = [like1, like2, like3];
-
-      expect(post.likesCount).toBe(3);
-    });
-  });
-
-  describe('commentsCount getter', () => {
-    it('should return 0 when comments is undefined', () => {
-      const post = new PostEntity();
-
-      expect(post.commentsCount).toBe(0);
-    });
-
-    it('should return 0 when comments array is empty', () => {
-      const post = new PostEntity();
-      post.comments = [];
-
-      expect(post.commentsCount).toBe(0);
-    });
-
-    it('should return correct count when comments exist', () => {
-      const post = new PostEntity();
-      const comment1 = new CommentEntity();
-      const comment2 = new CommentEntity();
-
-      comment1.id = 1;
-      comment2.id = 2;
-
-      post.comments = [comment1, comment2];
-
-      expect(post.commentsCount).toBe(2);
-    });
-  });
-
-  describe('isPublished getter', () => {
-    it('should return true when status is PUBLISHED', () => {
-      const post = new PostEntity();
-      post.status = PostStatus.PUBLISHED;
-
-      expect(post.isPublished).toBe(true);
-    });
-
-    it('should return false when status is DRAFT', () => {
-      const post = new PostEntity();
-      post.status = PostStatus.DRAFT;
-
-      expect(post.isPublished).toBe(false);
-    });
-
-    it('should return false when status is ARCHIVED', () => {
-      const post = new PostEntity();
-      post.status = PostStatus.ARCHIVED;
-
-      expect(post.isPublished).toBe(false);
-    });
-  });
-
   it('should support relationships with categories', () => {
     const post = new PostEntity();
     const category1 = new CategoryEntity();
@@ -165,11 +85,16 @@ describe('PostEntity', () => {
     const post = new PostEntity();
     const comment = new CommentEntity();
     const like = new LikeEntity();
+    const user = new UserEntity();
+
+    user.id = 'user-uuid-123';
+    user.email = 'john@example.com';
+    user.fullName = 'John Doe';
 
     comment.id = 1;
     comment.content = 'Great post!';
     like.id = 1;
-    like.user = 'john@example.com';
+    like.user = user;
 
     post.comments = [comment];
     post.likes = [like];
@@ -178,8 +103,10 @@ describe('PostEntity', () => {
     expect(post.likes).toHaveLength(1);
     expect(post.comments[0]).toBeInstanceOf(CommentEntity);
     expect(post.likes[0]).toBeInstanceOf(LikeEntity);
-    expect(post.commentsCount).toBe(1);
-    expect(post.likesCount).toBe(1);
+    // Removed getter tests since they no longer exist on the entity
+    expect(post.comments[0].content).toBe('Great post!');
+    expect(post.likes[0].user).toBeInstanceOf(UserEntity);
+    expect(post.likes[0].user.email).toBe('john@example.com');
   });
 
   it('should handle nullable fields correctly', () => {
@@ -188,5 +115,25 @@ describe('PostEntity', () => {
     expect(post.excerpt).toBeUndefined();
     expect(post.author).toBeUndefined();
     expect(post.publishedAt).toBeUndefined();
+  });
+
+  it('should support author relationship', () => {
+    const post = new PostEntity();
+    const author = new UserEntity();
+
+    author.id = 'author-uuid-456';
+    author.email = 'author@example.com';
+    author.fullName = 'Jane Author';
+
+    post.id = 1;
+    post.title = 'Test Post';
+    post.slug = 'test-post';
+    post.content = 'Test content';
+    post.author = author;
+
+    expect(post.author).toBeInstanceOf(UserEntity);
+    expect(post.author.id).toBe('author-uuid-456');
+    expect(post.author.email).toBe('author@example.com');
+    expect(post.author.fullName).toBe('Jane Author');
   });
 });
