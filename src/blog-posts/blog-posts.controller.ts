@@ -38,6 +38,8 @@ import {
   UpdatePostStatusDto,
 } from './dtos/posts';
 import { GetUser } from '../user/decorators/get-user.decorator';
+import { GetUserOptional } from '../user/decorators/get-user-optional.decorator';
+import { OptionalJwtAuthGuard } from '../user/decorators/optional-jwt-auth.guard';
 import { UserEntity } from '../user/entities/user.entity';
 import { ICategory, IComment, IPost } from './interfaces';
 import { IPostWithoutContent } from './interfaces/post-without-content.interface';
@@ -252,32 +254,37 @@ export class BlogPostsController {
   // LIKES ENDPOINTS
   // ================================
   @Post(':id/like')
+  @UseGuards(OptionalJwtAuthGuard)
   async likePost(
     @Param('id', ParseIntPipe) postId: number,
     @Body() createLikeDto: CreateLikeDto,
     @Ip() ipAddress: string,
     @Headers('user-agent') userAgent: string,
+    @GetUserOptional() user: UserEntity | null,
   ): Promise<LikeEntity> {
-    const likeData: CreateLikeDto = {
-      ipAddress,
+    const likeData = {
       userAgent,
-      isAnonymous: !createLikeDto?.userId,
+      isAnonymous: !user?.id,
+      // Only include ipAddress for anonymous users
+      ...(user?.id ? {} : { ipAddress }),
       ...createLikeDto,
     };
 
-    return this.blogPostsService.createLike(postId, likeData);
+    return this.blogPostsService.createLike(user?.id, postId, likeData);
   }
 
   @Post(':id/unlike')
+  @UseGuards(OptionalJwtAuthGuard)
   async unlikePost(
     @Param('id', ParseIntPipe) postId: number,
-    @Body() body: { userId?: string },
     @Ip() ipAddress: string,
+    @GetUserOptional() user: UserEntity | null,
   ): Promise<void> {
     return this.blogPostsService.removeLikeByUserOrIp(
+      user?.id,
       postId,
-      body?.userId,
-      ipAddress,
+      // Only include ipAddress for anonymous users
+      user ? undefined : ipAddress,
     );
   }
 }

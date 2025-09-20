@@ -685,70 +685,65 @@ export class BlogPostsService {
   // ================================
 
   async createLike(
+    userId: string | undefined,
     postId: number,
     createLikeDto: CreateLikeDto,
   ): Promise<LikeEntity> {
-    const { userId, ...restLikeData } = createLikeDto;
+    const { ipAddress } = createLikeDto;
 
     const post = await this.findPostById(postId);
 
-    // Validate that the user exists if is provided
-    let user: UserEntity | null = null;
+    let existingLike: LikeEntity | null = null;
+
     if (userId) {
-      user = await this.usersService.findOne(userId);
+      existingLike = await this.likeRepository.findOne({
+        where: { user: { id: userId }, post: { id: postId } },
+      });
+    } else if (ipAddress) {
+      existingLike = await this.likeRepository.findOne({
+        where: { ipAddress, post: { id: postId } },
+      });
     }
 
-    const existingLike = await this.likeRepository.findOne({
-      where: [
-        ...(userId ? [{ user: { id: userId }, post: { id: postId } }] : []),
-        ...(restLikeData.ipAddress
-          ? [{ ipAddress: restLikeData.ipAddress, post: { id: postId } }]
-          : []),
-      ],
-    });
-
     if (existingLike) {
-      throw new BadRequestException('Like already exists for this post');
+      const likeType = userId ? 'authenticated user' : 'IP address';
+      throw new BadRequestException(
+        `Like already exists for this post from this ${likeType}`,
+      );
     }
 
     const likeData = {
-      ...restLikeData,
+      ...createLikeDto,
       post,
-      ...(user && { user }),
+      ...(userId && { user: { id: userId } }),
     };
 
     const like = this.likeRepository.create(likeData);
-
     return await this.likeRepository.save(like);
   }
 
   async removeLikeByUserOrIp(
+    userId: string | undefined,
     postId: number,
-    userId?: string,
     ipAddress?: string,
   ): Promise<void> {
-    if (!userId && !ipAddress) {
-      throw new BadRequestException(
-        'Either userId or ipAddress must be provided',
-      );
-    }
-
     let like: LikeEntity | null = null;
 
     if (userId) {
       like = await this.likeRepository.findOne({
         where: { user: { id: userId }, post: { id: postId } },
       });
-    }
-
-    if (!like && ipAddress) {
+    } else if (ipAddress) {
       like = await this.likeRepository.findOne({
         where: { ipAddress, post: { id: postId } },
       });
     }
 
     if (!like) {
-      throw new NotFoundException('Like not found');
+      const likeType = userId ? 'authenticated user' : 'IP address';
+      throw new NotFoundException(
+        `Like not found for this post from this ${likeType}`,
+      );
     }
 
     await this.likeRepository.delete(like.id);
