@@ -103,6 +103,11 @@ export class BlogPostsController {
           page: categoryPostsPaginationDto.page,
           lastPage: Math.ceil(counter / categoryPostsPaginationDto.limit),
           totalRecords: counter,
+          sortBy: categoryPostsPaginationDto.sortBy,
+          sortOrder: categoryPostsPaginationDto.sortOrder,
+          search: categoryPostsPaginationDto.search,
+          status: categoryPostsPaginationDto.status,
+          isFeatured: categoryPostsPaginationDto.isFeatured,
         },
       },
     };

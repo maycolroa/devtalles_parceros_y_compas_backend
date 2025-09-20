@@ -9,6 +9,8 @@ export interface IBaseResponse<T = any> {
       sortOrder?: 'ASC' | 'DESC';
       name?: string;
       search?: string;
+      status?: string;
+      isFeatured?: boolean;
     };
   };
 }
