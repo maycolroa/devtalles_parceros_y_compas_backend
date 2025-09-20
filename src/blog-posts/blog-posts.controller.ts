@@ -183,6 +183,16 @@ export class BlogPostsController {
     };
   }
 
+  @Get(':id/likes')
+  async findLikesByPostId(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<{ count: number }> {
+    const likesCount = await this.blogPostsService.findLikesByPostId(id);
+    return {
+      count: likesCount,
+    };
+  }
+
   @Post()
   @UseGuards(AuthGuard('jwt'))
   @HttpCode(HttpStatus.CREATED)

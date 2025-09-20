@@ -227,10 +227,13 @@ export class BlogPostsService {
     }
   }
 
-  async findPostById(id: number): Promise<PostEntity> {
+  async findPostById(
+    id: number,
+    options?: { relations?: string[] },
+  ): Promise<PostEntity> {
     const post = await this.postRepository.findOne({
       where: { id, isActive: true },
-      relations: [
+      relations: options?.relations || [
         'categories',
         'comments',
         'comments.user',
@@ -291,6 +294,16 @@ export class BlogPostsService {
       entities: transformedEntities,
       counter,
     };
+  }
+
+  async findLikesByPostId(id: number): Promise<number> {
+    await this.validateExistencePost(id);
+
+    const likesCount = await this.likeRepository.count({
+      where: { post: { id } },
+    });
+
+    return likesCount;
   }
 
   async createPost(
