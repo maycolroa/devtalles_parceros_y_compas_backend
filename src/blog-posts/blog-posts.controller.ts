@@ -254,19 +254,18 @@ export class BlogPostsController {
   @Post(':id/like')
   async likePost(
     @Param('id', ParseIntPipe) postId: number,
-    @Body() createLikeDto: Partial<CreateLikeDto>,
+    @Body() createLikeDto: CreateLikeDto,
     @Ip() ipAddress: string,
     @Headers('user-agent') userAgent: string,
   ): Promise<LikeEntity> {
     const likeData: CreateLikeDto = {
-      postId,
       ipAddress,
       userAgent,
       isAnonymous: !createLikeDto?.userId,
       ...createLikeDto,
     };
 
-    return this.blogPostsService.createLike(likeData);
+    return this.blogPostsService.createLike(postId, likeData);
   }
 
   @Post(':id/unlike')

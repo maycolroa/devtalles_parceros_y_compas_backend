@@ -30,6 +30,7 @@ import {
   CreateLikeDto,
   UpdateCommentDto,
 } from './dtos/comments';
+import { UsersService } from '../user/user.service';
 
 @Injectable()
 export class BlogPostsService {
@@ -46,8 +47,7 @@ export class BlogPostsService {
     @InjectRepository(LikeEntity)
     private readonly likeRepository: Repository<LikeEntity>,
 
-    @InjectRepository(UserEntity)
-    private readonly userRepository: Repository<UserEntity>,
+    private readonly usersService: UsersService,
   ) {}
 
   // ================================
@@ -684,21 +684,18 @@ export class BlogPostsService {
   // LIKES METHODS
   // ================================
 
-  async createLike(createLikeDto: CreateLikeDto): Promise<LikeEntity> {
-    const { postId, userId, ...restLikeData } = createLikeDto;
+  async createLike(
+    postId: number,
+    createLikeDto: CreateLikeDto,
+  ): Promise<LikeEntity> {
+    const { userId, ...restLikeData } = createLikeDto;
 
     const post = await this.findPostById(postId);
 
-    // Validar que el usuario existe si se proporciona userId
+    // Validate that the user exists if is provided
     let user: UserEntity | null = null;
     if (userId) {
-      user = await this.userRepository.findOne({
-        where: { id: userId },
-      });
-
-      if (!user) {
-        throw new NotFoundException(`User with id ${userId} not found`);
-      }
+      user = await this.usersService.findOne(userId);
     }
 
     const existingLike = await this.likeRepository.findOne({

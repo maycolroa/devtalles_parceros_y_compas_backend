@@ -1,5 +1,5 @@
-import { CategoryEntity } from './category.entity';
-import { PostEntity } from './post.entity';
+import { CategoryEntity } from '../category.entity';
+import { PostEntity } from '../post.entity';
 
 describe('CategoryEntity', () => {
   it('should create a CategoryEntity instance', () => {

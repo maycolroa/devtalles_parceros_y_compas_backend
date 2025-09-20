@@ -23,6 +23,12 @@ import { envs } from '../configs';
       },
     }),
   ],
-  exports: [TypeOrmModule, JwtStrategy, PassportModule, JwtModule],
+  exports: [
+    TypeOrmModule,
+    JwtStrategy,
+    PassportModule,
+    JwtModule,
+    UsersService,
+  ],
 })
 export class UserModule {}

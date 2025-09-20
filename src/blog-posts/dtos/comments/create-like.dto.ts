@@ -1,11 +1,6 @@
-import { IsString, IsNumber, IsOptional, IsBoolean } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateLikeDto {
-  @IsNumber()
-  @Type(() => Number)
-  postId: number;
-
   @IsString()
   @IsOptional()
   userId?: string;

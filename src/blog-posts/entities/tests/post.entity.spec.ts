@@ -1,8 +1,8 @@
-import { PostEntity } from './post.entity';
-import { CategoryEntity } from './category.entity';
-import { CommentEntity } from './comment.entity';
-import { LikeEntity } from './like.entity';
-import { PostStatus } from '../enums';
+import { PostEntity } from '../post.entity';
+import { CategoryEntity } from '../category.entity';
+import { CommentEntity } from '../comment.entity';
+import { LikeEntity } from '../like.entity';
+import { PostStatus } from '../../enums';
 
 describe('PostEntity', () => {
   it('should create a PostEntity instance', () => {
