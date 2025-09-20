@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleInit, Logger } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
@@ -42,7 +42,7 @@ import { envs, PRODUCTION } from './configs';
             url: envs.db.url,
             poolSize: 20,
             synchronize: false,
-            logging: false,
+            logging: ['error'],
             autoLoadEntities: true,
             ssl: {
               rejectUnauthorized: true,
@@ -60,9 +60,10 @@ import { envs, PRODUCTION } from './configs';
             password: envs.db.password,
             database: envs.db.database,
             synchronize: true,
-            logging: false,
+            logging: ['error', 'warn'],
             autoLoadEntities: true,
           }),
+      logger: 'advanced-console',
     }),
 
     UserModule,
@@ -71,4 +72,16 @@ import { envs, PRODUCTION } from './configs';
     DashboardModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+  private readonly logger = new Logger(AppModule.name);
+
+  onModuleInit() {
+    const dbInfo =
+      envs.nodeEnv === PRODUCTION
+        ? `Production DB (URL: ${envs.db.url?.slice(0, 30)}...)`
+        : `Development DB (Host: ${envs.db.host}:${envs.db.port}, Database: ${envs.db.database})`;
+
+    this.logger.log(`Database configuration: ${dbInfo}`);
+    this.logger.log(`Environment: ${envs.nodeEnv}`);
+  }
+}
