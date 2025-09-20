@@ -1,7 +1,7 @@
 import { Resolver, Query, Subscription } from '@nestjs/graphql';
 import { Injectable } from '@nestjs/common';
 
-import { PostLikedEvent, PostUnlikedEvent } from '../types';
+import { PostLikeEvent } from '../types';
 import { PubSubService } from '../pubsub.service';
 
 @Resolver()
@@ -14,12 +14,12 @@ export class PostsResolver {
     return 'GraphQL subscriptions are ready for like/unlike notifications';
   }
 
-  @Subscription(() => PostLikedEvent, { name: 'postLiked' })
+  @Subscription(() => PostLikeEvent, { name: 'postLiked' })
   postLiked() {
     return this.pubSubService.asyncIterator('POST_LIKED');
   }
 
-  @Subscription(() => PostUnlikedEvent, { name: 'postUnliked' })
+  @Subscription(() => PostLikeEvent, { name: 'postUnliked' })
   postUnliked() {
     return this.pubSubService.asyncIterator('POST_UNLIKED');
   }

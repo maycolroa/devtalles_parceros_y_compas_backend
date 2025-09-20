@@ -2,12 +2,7 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
-type PostLikedEvent {
-  postId: ID!
-  totalLikes: Int!
-}
-
-type PostUnlikedEvent {
+type PostLikeEvent {
   postId: ID!
   totalLikes: Int!
 }
@@ -17,6 +12,6 @@ type Query {
 }
 
 type Subscription {
-  postLiked: PostLikedEvent!
-  postUnliked: PostUnlikedEvent!
+  postLiked: PostLikeEvent!
+  postUnliked: PostLikeEvent!
 }
