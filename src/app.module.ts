@@ -60,7 +60,7 @@ import { envs, PRODUCTION } from './configs';
             password: envs.db.password,
             database: envs.db.database,
             synchronize: true,
-            logging: ['error', 'warn'],
+            logging: ['error', 'warn', 'info'],
             autoLoadEntities: true,
           }),
       logger: 'advanced-console',
