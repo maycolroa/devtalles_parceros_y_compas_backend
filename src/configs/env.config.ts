@@ -7,12 +7,9 @@ const JWT_EXPIRES_IN_DEFAULT = '2h';
 
 const { NODE_ENV = DEVELOPMENT } = process.env;
 
-// Load the appropriate .env file based on the environment
-if (NODE_ENV === PRODUCTION) {
-  config({ path: '.env.prod' });
-} else {
-  config({ path: '.env' });
-}
+// load environment variables from .env file
+config({ path: '.env' });
+
 interface IEnvVars {
   ENV: string;
   DB_NAME: string;
