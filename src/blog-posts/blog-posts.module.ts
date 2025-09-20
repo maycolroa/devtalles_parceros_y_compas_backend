@@ -11,6 +11,8 @@ import {
 } from './entities';
 import { UserEntity } from '../user/entities/user.entity';
 import { UserModule } from '../user/user.module';
+import { PostsResolver } from './graphql/resolvers';
+import { PubSubService } from './graphql/pubsub.service';
 
 @Module({
   imports: [
@@ -24,7 +26,7 @@ import { UserModule } from '../user/user.module';
     UserModule,
   ],
   controllers: [BlogPostsController],
-  providers: [BlogPostsService],
+  providers: [BlogPostsService, PostsResolver, PubSubService],
   exports: [BlogPostsService],
 })
 export class BlogPostsModule {}

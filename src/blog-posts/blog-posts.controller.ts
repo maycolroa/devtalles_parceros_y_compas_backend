@@ -49,11 +49,15 @@ import {
   CreateLikeDto,
   UpdateCommentDto,
 } from './dtos/comments';
+import { PubSubService } from './graphql/pubsub.service';
 
 @ApiTags('Posts')
 @Controller('posts')
 export class BlogPostsController {
-  constructor(private readonly blogPostsService: BlogPostsService) {}
+  constructor(
+    private readonly blogPostsService: BlogPostsService,
+    private readonly pubSubService: PubSubService,
+  ) {}
 
   // ================================
   // CATEGORIES ENDPOINTS
@@ -187,7 +191,7 @@ export class BlogPostsController {
   async findLikesByPostId(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<{ count: number }> {
-    const likesCount = await this.blogPostsService.findLikesByPostId(id);
+    const likesCount = await this.blogPostsService.countLikesByPostId(id);
     return {
       count: likesCount,
     };
@@ -280,7 +284,22 @@ export class BlogPostsController {
       ...createLikeDto,
     };
 
-    return this.blogPostsService.createLike(user?.id, postId, likeData);
+    const like = await this.blogPostsService.createLike(
+      user?.id,
+      postId,
+      likeData,
+    );
+
+    // Emit GraphQL subscription event
+    const totalLikes = await this.blogPostsService.countLikesByPostId(postId);
+    await this.pubSubService.publish('POST_LIKED', {
+      postLiked: {
+        postId,
+        totalLikes,
+      },
+    });
+
+    return like;
   }
 
   @Post(':id/unlike')
@@ -290,11 +309,20 @@ export class BlogPostsController {
     @Ip() ipAddress: string,
     @GetUserOptional() user: UserEntity | null,
   ): Promise<void> {
-    return this.blogPostsService.removeLikeByUserOrIp(
+    await this.blogPostsService.removeLikeByUserOrIp(
       user?.id,
       postId,
       // Only include ipAddress for anonymous users
       user ? undefined : ipAddress,
     );
+
+    // Emit GraphQL subscription event
+    const totalLikes = await this.blogPostsService.countLikesByPostId(postId);
+    await this.pubSubService.publish('POST_UNLIKED', {
+      postUnliked: {
+        postId,
+        totalLikes,
+      },
+    });
   }
 }

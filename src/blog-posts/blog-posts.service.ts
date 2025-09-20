@@ -296,7 +296,7 @@ export class BlogPostsService {
     };
   }
 
-  async findLikesByPostId(id: number): Promise<number> {
+  async countLikesByPostId(id: number): Promise<number> {
     await this.validateExistencePost(id);
 
     const likesCount = await this.likeRepository.count({

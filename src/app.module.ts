@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
+import { join } from 'path';
 
 import { UserModule } from './user/user.module';
 import { BlogPostsModule } from './blog-posts/blog-posts.module';
@@ -9,6 +13,28 @@ import { envs, PRODUCTION } from './configs';
 
 @Module({
   imports: [
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
+      sortSchema: true,
+      playground: false,
+      plugins: [ApolloServerPluginLandingPageLocalDefault()],
+      introspection: envs.nodeEnv !== PRODUCTION,
+      subscriptions: {
+        'graphql-ws': true,
+        'subscriptions-transport-ws': true,
+      },
+      context: ({ req, connection }) => {
+        // For HTTP queries/mutations
+        if (req) {
+          return { req };
+        }
+        // For WebSocket subscriptions
+        if (connection) {
+          return { req: connection.context };
+        }
+      },
+    }),
     TypeOrmModule.forRoot({
       type: 'postgres',
       ...(envs.nodeEnv === PRODUCTION

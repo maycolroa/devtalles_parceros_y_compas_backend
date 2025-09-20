@@ -1,0 +1,22 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type PostLikedEvent {
+  postId: ID!
+  totalLikes: Int!
+}
+
+type PostUnlikedEvent {
+  postId: ID!
+  totalLikes: Int!
+}
+
+type Query {
+  subscriptionsReady: String!
+}
+
+type Subscription {
+  postLiked: PostLikedEvent!
+  postUnliked: PostUnlikedEvent!
+}
