@@ -448,23 +448,39 @@ export class BlogPostsService {
           );
         }
 
-        existingPost.categories = categories;
+        await this.postRepository
+          .createQueryBuilder()
+          .relation(PostEntity, 'categories')
+          .of(id)
+          .addAndRemove(
+            categoryIds,
+            existingPost.categories.map((c) => c.id),
+          );
       } else {
-        existingPost.categories = [];
+        await this.postRepository
+          .createQueryBuilder()
+          .relation(PostEntity, 'categories')
+          .of(id)
+          .remove(existingPost.categories.map((c) => c.id));
       }
     }
 
-    Object.assign(existingPost, postData);
+    const updateData: Partial<PostEntity> = { ...postData };
 
     if (postData.status === PostStatus.PUBLISHED && !existingPost.publishedAt) {
-      existingPost.publishedAt = new Date();
+      updateData.publishedAt = new Date();
     }
 
     if (postData.status && postData.status !== PostStatus.PUBLISHED) {
-      existingPost.publishedAt = null;
+      updateData.publishedAt = null;
     }
 
-    await this.postRepository.save(existingPost);
+    await this.postRepository
+      .createQueryBuilder()
+      .update(PostEntity)
+      .set(updateData)
+      .where('id = :id', { id })
+      .execute();
 
     return this.findPostById(id);
   }
@@ -474,20 +490,25 @@ export class BlogPostsService {
     newStatus: PostStatus,
   ): Promise<PostEntity> {
     const existingPost = await this.findPostById(id);
-
     const previousStatus = existingPost.status;
-    existingPost.status = newStatus;
+
+    const updateData: Partial<PostEntity> = { status: newStatus };
 
     if (newStatus === PostStatus.PUBLISHED && !existingPost.publishedAt) {
-      existingPost.publishedAt = new Date();
+      updateData.publishedAt = new Date();
     } else if (
       newStatus !== PostStatus.PUBLISHED &&
       previousStatus === PostStatus.PUBLISHED
     ) {
-      existingPost.publishedAt = null;
+      updateData.publishedAt = null;
     }
 
-    await this.postRepository.save(existingPost);
+    await this.postRepository
+      .createQueryBuilder()
+      .update(PostEntity)
+      .set(updateData)
+      .where('id = :id', { id })
+      .execute();
 
     return this.findPostById(id);
   }
@@ -606,6 +627,8 @@ export class BlogPostsService {
   ): Promise<CategoryEntity> {
     const category = await this.findCategoryById(id);
 
+    const updateData: Partial<CategoryEntity> = { ...updateCategoryDto };
+
     if (updateCategoryDto.name) {
       const newSlug = generateSlug(updateCategoryDto.name);
 
@@ -620,12 +643,18 @@ export class BlogPostsService {
           );
         }
 
-        category.slug = newSlug;
+        updateData.slug = newSlug;
       }
     }
 
-    Object.assign(category, updateCategoryDto);
-    return await this.categoryRepository.save(category);
+    await this.categoryRepository
+      .createQueryBuilder()
+      .update(CategoryEntity)
+      .set(updateData)
+      .where('id = :id', { id })
+      .execute();
+
+    return this.findCategoryById(id);
   }
 
   async removeCategoryById(id: number): Promise<void> {
@@ -700,10 +729,7 @@ export class BlogPostsService {
     await this.commentRepository
       .createQueryBuilder()
       .update(CommentEntity)
-      .set({
-        ...updateCommentDto,
-        updatedAt: new Date(),
-      })
+      .set(updateCommentDto)
       .where('id = :id', { id })
       .execute();
 
