@@ -142,7 +142,7 @@ describe('BlogPostsService - Comment Authorization', () => {
       await expect(
         service.updateComment(1, updateDto, mockOtherUser),
       ).rejects.toThrow(
-        'You can only update your own comments or you need admin privileges',
+        'Solo puedes actualizar tus propios comentarios o necesitas privilegios de administrador',
       );
     });
   });

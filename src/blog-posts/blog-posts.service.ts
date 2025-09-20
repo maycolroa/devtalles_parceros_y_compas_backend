@@ -700,7 +700,7 @@ export class BlogPostsService {
 
     if (!isAuthor && !isAdmin) {
       throw new ForbiddenException(
-        'You can only update your own comments or you need admin privileges',
+        'Solo puedes actualizar tus propios comentarios o necesitas privilegios de administrador',
       );
     }
 
