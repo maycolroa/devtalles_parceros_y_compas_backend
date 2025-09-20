@@ -71,6 +71,7 @@ export class BlogPostsController {
         pagination: {
           page: categoryPaginationDto.page || 1,
           lastPage: Math.ceil(counter / (categoryPaginationDto.limit || 10)),
+          totalRecords: counter,
           name: categoryPaginationDto.name,
         },
       },
@@ -99,10 +100,9 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: categoryPostsPaginationDto.page || 1,
-          lastPage: Math.ceil(
-            counter / (categoryPostsPaginationDto.limit || 10),
-          ),
+          page: categoryPostsPaginationDto.page,
+          lastPage: Math.ceil(counter / categoryPostsPaginationDto.limit),
+          totalRecords: counter,
         },
       },
     };
@@ -147,6 +147,10 @@ export class BlogPostsController {
         pagination: {
           page: postsPaginationDto.page,
           lastPage: Math.ceil(counter / postsPaginationDto.limit),
+          totalRecords: counter,
+          sortBy: postsPaginationDto.sortBy,
+          sortOrder: postsPaginationDto.sortOrder,
+          search: postsPaginationDto.search,
         },
       },
     };
@@ -174,6 +178,7 @@ export class BlogPostsController {
         pagination: {
           page: commentsPaginationDto.page,
           lastPage: Math.ceil(counter / commentsPaginationDto.limit),
+          totalRecords: counter,
           sortBy: commentsPaginationDto.sortBy,
           sortOrder: commentsPaginationDto.sortOrder,
         },

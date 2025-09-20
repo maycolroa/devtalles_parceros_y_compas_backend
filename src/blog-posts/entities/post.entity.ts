@@ -80,17 +80,4 @@ export class PostEntity {
 
   @UpdateDateColumn()
   updatedAt: Date;
-
-  // [PEND] verificar que esto comentado no rompa nada
-  // get likesCount(): number {
-  //   return this.likes?.length || 0;
-  // }
-
-  // get commentsCount(): number {
-  //   return this.comments?.length || 0;
-  // }
-
-  // get isPublished(): boolean {
-  //   return this.status === PostStatus.PUBLISHED;
-  // }
 }
