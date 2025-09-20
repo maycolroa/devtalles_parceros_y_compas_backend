@@ -37,6 +37,7 @@ import {
   CreatePostDto,
   PostsPaginatioDto,
   PostSummaryDto,
+  PostByIdSummaryDto,
   UpdatePostDto,
   UpdatePostStatusDto,
 } from './dtos/posts';
@@ -147,8 +148,8 @@ export class BlogPostsController {
   @Get(':id')
   async findPostById(
     @Param('id', ParseIntPipe) id: number,
-  ): Promise<PostEntity> {
-    return this.blogPostsService.findPostById(id);
+  ): Promise<PostByIdSummaryDto> {
+    return this.blogPostsService.findPostByIdSummary(id);
   }
 
   @Post()
@@ -161,6 +162,7 @@ export class BlogPostsController {
     return this.blogPostsService.createPost(createPostDto, user);
   }
 
+  // [PEND] agregar el guard de auth
   @Patch(':id')
   async updatePost(
     @Param('id', ParseIntPipe) id: number,
@@ -169,6 +171,7 @@ export class BlogPostsController {
     return this.blogPostsService.updatePostById(id, updatePostDto);
   }
 
+  // [PEND] agregar el guard de auth
   @Patch(':id/status')
   async updatePostStatus(
     @Param('id', ParseIntPipe) id: number,
@@ -180,6 +183,8 @@ export class BlogPostsController {
     );
   }
 
+  // [PEND] agregar el guard de auth
+  // [PEND] solo admin puede eliminar
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removePost(@Param('id', ParseIntPipe) id: number): Promise<void> {

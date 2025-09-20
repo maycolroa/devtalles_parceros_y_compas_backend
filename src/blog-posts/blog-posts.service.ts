@@ -13,7 +13,12 @@ import {
   LikeEntity,
 } from './entities';
 import { generateSlug, generateUniqueSlug } from '../common/utils';
-import { CreateCommentDto, UpdateCommentDto, CreateLikeDto } from './dtos';
+import {
+  CreateCommentDto,
+  UpdateCommentDto,
+  CreateLikeDto,
+  CommentSummaryDto,
+} from './dtos';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
@@ -26,6 +31,7 @@ import {
   PostsPaginatioDto,
   UpdatePostDto,
   PostSummaryDto,
+  PostByIdSummaryDto,
 } from './dtos/posts';
 import { PostStatus } from './enums';
 import { UserDto } from './dtos/users';
@@ -90,6 +96,50 @@ export class BlogPostsService {
       color: category.color,
       postsCount: postsCount !== undefined ? Number(postsCount) : 0,
     };
+  }
+
+  private _transformCommentToSummary(comment: any): CommentSummaryDto {
+    return new CommentSummaryDto({
+      id: comment.id,
+      content: comment.content,
+      user: new UserDto({
+        id: comment.user.id,
+        email: comment.user.email,
+        fullName: comment.user.fullName,
+      }),
+      createdAt: comment.createdAt,
+      updatedAt: comment.updatedAt,
+    });
+  }
+
+  private _transformPostByIdToSummary(post: PostEntity): PostByIdSummaryDto {
+    return new PostByIdSummaryDto({
+      id: post.id,
+      title: post.title,
+      slug: post.slug,
+      content: post.content,
+      excerpt: post.excerpt,
+      status: post.status,
+      isFeatured: post.isFeatured,
+      isActive: post.isActive,
+      viewsCount: post.viewsCount,
+      author: new UserDto({
+        id: post.author.id,
+        email: post.author.email,
+        fullName: post.author.fullName,
+      }),
+      publishedAt: post.publishedAt,
+      categories: post.categories.map((category) =>
+        this._transformCategoryToDto(category, 0),
+      ),
+      comments: (post.comments || []).map((comment) =>
+        this._transformCommentToSummary(comment),
+      ),
+      likesCount: post.likes?.length || 0,
+      commentsCount: post.comments?.length || 0,
+      createdAt: post.createdAt,
+      updatedAt: post.updatedAt,
+    });
   }
 
   // ================================
@@ -201,6 +251,11 @@ export class BlogPostsService {
     }
 
     return post;
+  }
+
+  async findPostByIdSummary(id: number): Promise<PostByIdSummaryDto> {
+    const post = await this.findPostById(id);
+    return this._transformPostByIdToSummary(post);
   }
 
   async createPost(
