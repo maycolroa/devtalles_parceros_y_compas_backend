@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -53,6 +54,109 @@ export class BlogPostsService {
   // ================================
   // HELPER METHODS
   // ================================
+
+  private _isAdmin(user: UserEntity): boolean {
+    return user.roles.includes('admin');
+  }
+
+  private _canModifyComment(comment: CommentEntity, user: UserEntity): boolean {
+    return comment.user.id === user.id || this._isAdmin(user);
+  }
+
+  private async _findPostsWithFilters(params: {
+    page: number;
+    limit: number;
+    search?: string;
+    categoryId?: number;
+    status?: PostStatus;
+    isFeatured?: boolean;
+    sortBy: string;
+    sortOrder: 'ASC' | 'DESC';
+    requireCategoryValidation?: boolean;
+  }): Promise<{ entities: IPostWithoutContent[]; counter: number }> {
+    const {
+      page,
+      limit,
+      search,
+      categoryId,
+      status,
+      isFeatured,
+      sortBy,
+      sortOrder,
+      requireCategoryValidation = false,
+    } = params;
+
+    // Validate category if required
+    if (requireCategoryValidation && categoryId) {
+      await this.findCategoryById(categoryId);
+    }
+
+    const queryBuilder = this.postRepository
+      .createQueryBuilder('post')
+      .leftJoinAndSelect('post.author', 'author')
+      .leftJoinAndSelect(
+        'post.categories',
+        'category',
+        'category.isActive = :categoryActive',
+        { categoryActive: true },
+      )
+      .leftJoin('post.likes', 'likes')
+      .leftJoin('post.comments', 'comments')
+      .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
+      .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
+      .groupBy('post.id')
+      .addGroupBy('author.id')
+      .addGroupBy('author.email')
+      .addGroupBy('author.fullName')
+      .addGroupBy('category.id')
+      .addGroupBy('category.name')
+      .addGroupBy('category.slug')
+      .addGroupBy('category.color')
+      .where('post.isActive = :isActive', { isActive: true });
+
+    // Common filters
+    if (status) {
+      queryBuilder.andWhere('post.status = :status', { status });
+    } else {
+      queryBuilder.andWhere('post.status = :status', {
+        status: PostStatus.PUBLISHED,
+      });
+    }
+
+    if (isFeatured !== undefined) {
+      queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
+    }
+
+    if (search) {
+      queryBuilder.andWhere(
+        '(post.title ILIKE :search OR post.excerpt ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    if (categoryId) {
+      queryBuilder.andWhere('category.id = :categoryId', { categoryId });
+    }
+
+    // Sorting
+    queryBuilder.orderBy(`post.${sortBy}`, sortOrder);
+
+    const counter = await queryBuilder.getCount();
+
+    // Pagination
+    queryBuilder.skip((page - 1) * limit).take(limit);
+
+    const entities = await queryBuilder.getMany();
+
+    const transformedEntities = entities.map((post) =>
+      this._transformPostToSummary(post),
+    );
+
+    return {
+      entities: transformedEntities,
+      counter,
+    };
+  }
 
   private _transformPostToSummary(post: PostEntity): IPostWithoutContent {
     return {
@@ -151,70 +255,17 @@ export class BlogPostsService {
       sortOrder,
     } = postsPaginatioDto;
 
-    const queryBuilder = this.postRepository
-      .createQueryBuilder('post')
-      .leftJoinAndSelect('post.author', 'author')
-      .leftJoinAndSelect(
-        'post.categories',
-        'category',
-        'category.isActive = :categoryActive',
-        { categoryActive: true },
-      )
-      .leftJoin('post.likes', 'likes')
-      .leftJoin('post.comments', 'comments')
-      .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
-      .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
-      .groupBy('post.id')
-      .addGroupBy('author.id')
-      .addGroupBy('author.email')
-      .addGroupBy('author.fullName')
-      .addGroupBy('category.id')
-      .addGroupBy('category.name')
-      .addGroupBy('category.slug')
-      .addGroupBy('category.color')
-      .where('post.isActive = :isActive', { isActive: true });
-
-    if (status) {
-      queryBuilder.andWhere('post.status = :status', { status });
-    } else {
-      queryBuilder.andWhere('post.status = :status', {
-        status: PostStatus.PUBLISHED,
-      });
-    }
-
-    if (isFeatured !== undefined) {
-      queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
-    }
-
-    if (search) {
-      queryBuilder.andWhere(
-        '(post.title ILIKE :search OR post.excerpt ILIKE :search)',
-        { search: `%${search}%` },
-      );
-    }
-
-    if (categoryId) {
-      queryBuilder.andWhere('category.id = :categoryId', { categoryId });
-    }
-
-    // Sorting
-    queryBuilder.orderBy(`post.${sortBy}`, sortOrder);
-
-    const counter = await queryBuilder.getCount();
-
-    // Pagination
-    queryBuilder.skip((page - 1) * limit).take(limit);
-
-    const entities = await queryBuilder.getMany();
-
-    const transformedEntities = entities.map((post) =>
-      this._transformPostToSummary(post),
-    );
-
-    return {
-      entities: transformedEntities,
-      counter,
-    };
+    return this._findPostsWithFilters({
+      page,
+      limit,
+      search,
+      categoryId,
+      status,
+      isFeatured,
+      sortBy,
+      sortOrder,
+      requireCategoryValidation: false, // No requiere validación para findAllPosts
+    });
   }
 
   async validateExistencePost(id: number): Promise<void> {
@@ -478,7 +529,6 @@ export class BlogPostsService {
     const counter = await queryBuilder.getCount();
 
     queryBuilder.skip((page - 1) * limit).take(limit);
-
     const { entities, raw } = await queryBuilder.getRawAndEntities();
 
     const transformedEntities = entities.map((category, index) => {
@@ -508,74 +558,20 @@ export class BlogPostsService {
     categoryId: number,
     categoryPostsPaginationDto: CategoryPostsPaginationDto,
   ): Promise<{ entities: IPostWithoutContent[]; counter: number }> {
-    await this.findCategoryById(categoryId);
-
     const { page, limit, search, sortBy, sortOrder, status, isFeatured } =
       categoryPostsPaginationDto;
 
-    const queryBuilder = this.postRepository
-      .createQueryBuilder('post')
-      .leftJoinAndSelect('post.author', 'author')
-      .leftJoinAndSelect('post.categories', 'category')
-      .leftJoin('post.likes', 'likes')
-      .leftJoin('post.comments', 'comments')
-      .addSelect('COUNT(DISTINCT likes.id)', 'likesCount')
-      .addSelect('COUNT(DISTINCT comments.id)', 'commentsCount')
-      .groupBy('post.id')
-      .addGroupBy('author.id')
-      .addGroupBy('author.email')
-      .addGroupBy('author.fullName')
-      .addGroupBy('author.isActive')
-      .addGroupBy('author.roles')
-      .addGroupBy('category.id')
-      .addGroupBy('category.name')
-      .addGroupBy('category.slug')
-      .addGroupBy('category.description')
-      .addGroupBy('category.color')
-      .addGroupBy('category.isActive')
-      .addGroupBy('category.createdAt')
-      .addGroupBy('category.updatedAt')
-      .where('post.isActive = :isActive', { isActive: true })
-      .andWhere('category.id = :categoryId', { categoryId });
-
-    if (status) {
-      queryBuilder.andWhere('post.status = :status', { status });
-    } else {
-      queryBuilder.andWhere('post.status = :status', {
-        status: PostStatus.PUBLISHED,
-      });
-    }
-
-    if (isFeatured !== undefined) {
-      queryBuilder.andWhere('post.isFeatured = :isFeatured', { isFeatured });
-    }
-
-    if (search) {
-      queryBuilder.andWhere(
-        '(post.title ILIKE :search OR post.excerpt ILIKE :search)',
-        { search: `%${search}%` },
-      );
-    }
-
-    // Sorting
-    queryBuilder.orderBy(`post.${sortBy}`, sortOrder);
-
-    const counter = await queryBuilder.getCount();
-
-    // Pagination
-    queryBuilder.skip((page - 1) * limit).take(limit);
-
-    const entities = await queryBuilder.getMany();
-
-    // Transformar entidades a DTOs
-    const transformedEntities = entities.map((post) =>
-      this._transformPostToSummary(post),
-    );
-
-    return {
-      entities: transformedEntities,
-      counter,
-    };
+    return this._findPostsWithFilters({
+      page,
+      limit,
+      search,
+      categoryId,
+      status,
+      isFeatured,
+      sortBy,
+      sortOrder,
+      requireCategoryValidation: true, // Requiere validación para findPostsByCategoryId
+    });
   }
 
   async createCategory(
@@ -689,10 +685,18 @@ export class BlogPostsService {
   async updateComment(
     id: number,
     updateCommentDto: UpdateCommentDto,
+    user: UserEntity,
   ): Promise<IComment> {
-    await this.findCommentById(id, { relations: [] });
+    const comment = await this.findCommentById(id);
 
-    // validate content
+    // Validate if the user can modify this comment
+    if (!this._canModifyComment(comment, user)) {
+      throw new ForbiddenException(
+        'You can only update your own comments or you need admin privileges',
+      );
+    }
+
+    // Validate content if being updated
     if (updateCommentDto.content !== undefined) {
       const trimmedContent = updateCommentDto.content.trim();
       if (trimmedContent.length === 0) {
@@ -715,10 +719,18 @@ export class BlogPostsService {
     return this._transformCommentToSummary(updatedComment);
   }
 
-  async removeComment(id: number): Promise<void> {
-    const entity = await this.findCommentById(id);
-    entity.isActive = false;
-    await this.commentRepository.save(entity);
+  async removeComment(id: number, user: UserEntity): Promise<void> {
+    const comment = await this.findCommentById(id);
+
+    // Validate if the user can modify this comment
+    if (!this._canModifyComment(comment, user)) {
+      throw new ForbiddenException(
+        'You can only delete your own comments or you need admin privileges',
+      );
+    }
+
+    comment.isActive = false;
+    await this.commentRepository.save(comment);
   }
 
   // ================================

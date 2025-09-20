@@ -250,19 +250,24 @@ export class BlogPostsController {
     return this.blogPostsService.createComment(user, postId, createCommentDto);
   }
 
-  // todo: El commentario solo lo puede actualizar el autor del mismo o un admin
   @Patch('comments/:id')
+  @UseGuards(AuthGuard('jwt'))
   async updateComment(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCommentDto: UpdateCommentDto,
+    @GetUser() user: UserEntity,
   ): Promise<IComment> {
-    return this.blogPostsService.updateComment(id, updateCommentDto);
+    return this.blogPostsService.updateComment(id, updateCommentDto, user);
   }
 
   @Delete('comments/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async removeComment(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.blogPostsService.removeComment(id);
+  @UseGuards(AuthGuard('jwt'))
+  async removeComment(
+    @Param('id', ParseIntPipe) id: number,
+    @GetUser() user: UserEntity,
+  ): Promise<void> {
+    return this.blogPostsService.removeComment(id, user);
   }
 
   // ================================
