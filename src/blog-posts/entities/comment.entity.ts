@@ -9,7 +9,7 @@ import {
 } from 'typeorm';
 
 import { PostEntity } from './post.entity';
-import { UserEntity } from '../../user/entities/user.entity';
+import { UserEntity } from '../../user/entities';
 
 @Entity('comments')
 export class CommentEntity {

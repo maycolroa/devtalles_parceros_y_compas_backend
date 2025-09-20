@@ -9,7 +9,6 @@ import {
   CommentEntity,
   LikeEntity,
 } from './entities';
-import { UserEntity } from '../user/entities/user.entity';
 import { UserModule } from '../user/user.module';
 import { PostsResolver } from './graphql/resolvers';
 import { PubSubService } from './graphql/pubsub.service';
@@ -21,7 +20,6 @@ import { PubSubService } from './graphql/pubsub.service';
       CategoryEntity,
       CommentEntity,
       LikeEntity,
-      UserEntity,
     ]),
     UserModule,
   ],

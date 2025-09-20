@@ -20,18 +20,21 @@ import {
   UpdateCategoryDto,
   CategoryPostsPaginationDto,
 } from './dtos/categories';
-import { CreatePostDto, PostsPaginationDto, UpdatePostDto } from './dtos/posts';
+import { UsersService } from '../user/user.service';
 import { PostStatus } from './enums';
-import { UserEntity } from '../user/entities';
-import { IPostWithoutContent } from './interfaces/post-without-content.interface';
-import { ICategory, IComment, IPost } from './interfaces';
+import { ICategory, IComment, IPost, IPostWithoutContent } from './interfaces';
+import {
+  CreateLikeDto,
+  CreatePostDto,
+  PostsPaginationDto,
+  UpdatePostDto,
+} from './dtos/posts';
 import {
   CommentsPaginationDto,
   CreateCommentDto,
-  CreateLikeDto,
   UpdateCommentDto,
 } from './dtos/comments';
-import { UsersService } from '../user/user.service';
+import { UserEntity } from '../user/entities';
 
 @Injectable()
 export class BlogPostsService {
@@ -242,7 +245,7 @@ export class BlogPostsService {
   // ================================
 
   async findAllPosts(
-    postsPaginatioDto: PostsPaginationDto,
+    postsPaginationDto: PostsPaginationDto,
   ): Promise<{ entities: IPostWithoutContent[]; counter: number }> {
     const {
       page,
@@ -253,7 +256,7 @@ export class BlogPostsService {
       isFeatured,
       sortBy,
       sortOrder,
-    } = postsPaginatioDto;
+    } = postsPaginationDto;
 
     return this._findPostsWithFilters({
       page,
@@ -650,18 +653,7 @@ export class BlogPostsService {
     });
 
     const savedComment = await this.commentRepository.save(comment);
-
-    return {
-      id: savedComment.id,
-      content: savedComment.content,
-      createdAt: savedComment.createdAt,
-      updatedAt: savedComment.updatedAt,
-      user: {
-        id: savedComment.user.id,
-        email: savedComment.user.email,
-        fullName: savedComment.user.fullName,
-      },
-    };
+    return this._transformCommentToSummary(savedComment);
   }
 
   async findCommentById(

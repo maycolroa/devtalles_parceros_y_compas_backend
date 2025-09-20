@@ -33,6 +33,9 @@ export class PostEntity {
   @Column({ type: 'text', nullable: true })
   excerpt: string;
 
+  @Column({ length: 500, nullable: true })
+  featuredImage: string;
+
   @Column({
     type: 'enum',
     enum: PostStatus,
@@ -78,15 +81,16 @@ export class PostEntity {
   @UpdateDateColumn()
   updatedAt: Date;
 
-  get likesCount(): number {
-    return this.likes?.length || 0;
-  }
+  // [PEND] verificar que esto comentado no rompa nada
+  // get likesCount(): number {
+  //   return this.likes?.length || 0;
+  // }
 
-  get commentsCount(): number {
-    return this.comments?.length || 0;
-  }
+  // get commentsCount(): number {
+  //   return this.comments?.length || 0;
+  // }
 
-  get isPublished(): boolean {
-    return this.status === PostStatus.PUBLISHED;
-  }
+  // get isPublished(): boolean {
+  //   return this.status === PostStatus.PUBLISHED;
+  // }
 }

@@ -64,8 +64,9 @@ import { envs, PRODUCTION } from './configs';
             autoLoadEntities: true,
           }),
     }),
-    SeedModule,
+
     UserModule,
+    SeedModule,
     BlogPostsModule,
     DashboardModule,
   ],

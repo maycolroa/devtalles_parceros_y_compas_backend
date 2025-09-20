@@ -86,10 +86,9 @@ export class DashboardService {
     // Get top users by post count using QueryBuilder
     const topUsersByPosts = await this.postRepository
       .createQueryBuilder('post')
-      .leftJoin('post.author', 'author')
-      .select(['author.id as userId', 'COUNT(post.id) as postCount'])
+      .select(['post.authorId as userId', 'COUNT(post.id) as postCount'])
       .where('post.isActive = :isActive', { isActive: true })
-      .groupBy('author.id')
+      .groupBy('post.authorId')
       .orderBy('postCount', 'DESC')
       .limit(10)
       .getRawMany<UserPostCount>();

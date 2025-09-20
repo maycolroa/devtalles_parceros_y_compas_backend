@@ -14,16 +14,11 @@ import {
   Headers,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '@nestjs/passport';
+import { ApiTags } from '@nestjs/swagger';
 
 import { BlogPostsService } from './blog-posts.service';
-import {
-  CategoryEntity,
-  CommentEntity,
-  LikeEntity,
-  PostEntity,
-} from './entities';
+import { CategoryEntity, LikeEntity, PostEntity } from './entities';
 import {
   CategoryPaginationDto,
   CreateCategoryDto,
@@ -31,25 +26,24 @@ import {
   CategoryPostsPaginationDto,
 } from './dtos/categories';
 import { IBaseResponse } from '../common/interfaces';
+import { ICategory, IComment, IPost, IPostWithoutContent } from './interfaces';
+import { PubSubService } from './graphql/pubsub.service';
 import {
+  CreateLikeDto,
   CreatePostDto,
   PostsPaginationDto,
   UpdatePostDto,
   UpdatePostStatusDto,
 } from './dtos/posts';
-import { GetUser } from '../user/decorators/get-user.decorator';
-import { GetUserOptional } from '../user/decorators/get-user-optional.decorator';
-import { OptionalJwtAuthGuard } from '../user/decorators/optional-jwt-auth.guard';
-import { UserEntity } from '../user/entities/user.entity';
-import { ICategory, IComment, IPost } from './interfaces';
-import { IPostWithoutContent } from './interfaces/post-without-content.interface';
 import {
   CommentsPaginationDto,
   CreateCommentDto,
-  CreateLikeDto,
   UpdateCommentDto,
 } from './dtos/comments';
-import { PubSubService } from './graphql/pubsub.service';
+import { GetUser } from '../user/decorators/get-user.decorator';
+import { OptionalJwtAuthGuard } from '../user/decorators/optional-jwt-auth.guard';
+import { GetUserOptional } from '../user/decorators/get-user-optional.decorator';
+import { UserEntity } from '../user/entities';
 
 @ApiTags('Posts')
 @Controller('posts')
@@ -178,8 +172,8 @@ export class BlogPostsController {
       data: entities,
       meta: {
         pagination: {
-          page: commentsPaginationDto.page || 1,
-          lastPage: Math.ceil(counter / (commentsPaginationDto.limit || 10)),
+          page: commentsPaginationDto.page,
+          lastPage: Math.ceil(counter / commentsPaginationDto.limit),
           sortBy: commentsPaginationDto.sortBy,
           sortOrder: commentsPaginationDto.sortOrder,
         },
@@ -191,9 +185,8 @@ export class BlogPostsController {
   async findLikesByPostId(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<{ count: number }> {
-    const likesCount = await this.blogPostsService.countLikesByPostId(id);
     return {
-      count: likesCount,
+      count: await this.blogPostsService.countLikesByPostId(id),
     };
   }
 

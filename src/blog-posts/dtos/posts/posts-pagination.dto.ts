@@ -24,7 +24,7 @@ export class PostsPaginationDto extends PaginationDto {
   @IsString()
   @IsIn(['createdAt', 'updatedAt', 'viewsCount', 'title', 'publishedAt'])
   @IsOptional()
-  sortBy: string = 'publishedAt';
+  sortBy: string = 'createdAt';
 
   @IsString()
   @IsIn(['ASC', 'DESC'])

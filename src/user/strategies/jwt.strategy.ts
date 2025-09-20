@@ -1,22 +1,22 @@
 import { PassportStrategy } from '@nestjs/passport';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import { Repository } from 'typeorm';
-
 import { JwtPayload } from '../interfaces/jwt-payload.interface';
 import { UserEntity } from '../entities/user.entity';
-import { envs } from '../../configs';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
+    private readonly configService: ConfigService,
   ) {
     super({
       // Secreto JWT desde variables de entorno
-      secretOrKey: envs.jwt.secret,
+      secretOrKey: configService.getOrThrow('JWT_SECRET'),
       // Extraer token del header Authorization como Bearer token
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
     });

@@ -17,9 +17,6 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import { AuthGuard } from '@nestjs/passport';
-import type { Response } from 'express';
-
 import { UsersService } from './user.service';
 import {
   CreateUserDto,
@@ -28,8 +25,10 @@ import {
   AdminCreateUserDto,
   UserFilterDto,
 } from './dto';
+import { AuthGuard } from '@nestjs/passport';
 import { GetUser } from './decorators/get-user.decorator';
 import { UserEntity } from './entities/user.entity';
+import type { Response } from 'express';
 
 @Controller('users')
 export class UsersController {
