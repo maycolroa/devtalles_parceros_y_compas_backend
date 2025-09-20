@@ -246,15 +246,16 @@ export class BlogPostsController {
     @Param('id', ParseIntPipe) postId: number,
     @Body() createCommentDto: CreateCommentDto,
     @GetUser() user: UserEntity,
-  ): Promise<CommentEntity> {
-    return this.blogPostsService.createComment(postId, createCommentDto, user);
+  ): Promise<IComment> {
+    return this.blogPostsService.createComment(user, postId, createCommentDto);
   }
 
+  // todo: El commentario solo lo puede actualizar el autor del mismo o un admin
   @Patch('comments/:id')
   async updateComment(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateCommentDto: UpdateCommentDto,
-  ): Promise<CommentEntity> {
+  ): Promise<IComment> {
     return this.blogPostsService.updateComment(id, updateCommentDto);
   }
 

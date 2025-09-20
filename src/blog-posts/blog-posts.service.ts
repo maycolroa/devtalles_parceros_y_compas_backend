@@ -641,10 +641,10 @@ export class BlogPostsService {
   // ================================
 
   async createComment(
+    user: UserEntity,
     postId: number,
     createCommentDto: CreateCommentDto,
-    user: UserEntity,
-  ): Promise<CommentEntity> {
+  ): Promise<IComment> {
     const post = await this.findPostById(postId);
 
     const comment = this.commentRepository.create({
@@ -658,21 +658,29 @@ export class BlogPostsService {
     return {
       id: savedComment.id,
       content: savedComment.content,
-      user: savedComment.user,
-      isActive: savedComment.isActive,
       createdAt: savedComment.createdAt,
       updatedAt: savedComment.updatedAt,
-    } as CommentEntity;
+      user: {
+        id: savedComment.user.id,
+        email: savedComment.user.email,
+        fullName: savedComment.user.fullName,
+      },
+    };
   }
 
-  async findCommentById(id: number): Promise<CommentEntity> {
+  async findCommentById(
+    id: number,
+    options?: { relations?: string[] },
+  ): Promise<CommentEntity> {
     const comment = await this.commentRepository.findOne({
       where: { id, isActive: true },
-      relations: ['user'],
+      relations: options?.relations || ['user'],
     });
 
     if (!comment) {
-      throw new NotFoundException(`Comment with ID ${id} not found`);
+      throw new NotFoundException(
+        `Comment with ID ${id} not found or inactive`,
+      );
     }
 
     return comment;
@@ -681,10 +689,30 @@ export class BlogPostsService {
   async updateComment(
     id: number,
     updateCommentDto: UpdateCommentDto,
-  ): Promise<CommentEntity> {
-    const entity = await this.findCommentById(id);
-    Object.assign(entity, updateCommentDto);
-    return await this.commentRepository.save(entity);
+  ): Promise<IComment> {
+    await this.findCommentById(id, { relations: [] });
+
+    // validate content
+    if (updateCommentDto.content !== undefined) {
+      const trimmedContent = updateCommentDto.content.trim();
+      if (trimmedContent.length === 0) {
+        throw new BadRequestException('Comment content cannot be empty');
+      }
+      updateCommentDto.content = trimmedContent;
+    }
+
+    await this.commentRepository
+      .createQueryBuilder()
+      .update(CommentEntity)
+      .set({
+        ...updateCommentDto,
+        updatedAt: new Date(),
+      })
+      .where('id = :id', { id })
+      .execute();
+
+    const updatedComment = await this.findCommentById(id);
+    return this._transformCommentToSummary(updatedComment);
   }
 
   async removeComment(id: number): Promise<void> {
