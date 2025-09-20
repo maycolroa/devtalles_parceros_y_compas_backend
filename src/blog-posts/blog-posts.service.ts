@@ -264,7 +264,7 @@ export class BlogPostsService {
       isFeatured,
       sortBy,
       sortOrder,
-      requireCategoryValidation: false, // No requiere validación para findAllPosts
+      requireCategoryValidation: false,
     });
   }
 
@@ -390,7 +390,7 @@ export class BlogPostsService {
       ...postData,
       slug: uniqueSlug,
       publishedAt: postData.status === PostStatus.PUBLISHED ? new Date() : null,
-      author: user, // Asignar el usuario autenticado
+      author: user,
     };
 
     const post = this.postRepository.create({
@@ -570,7 +570,7 @@ export class BlogPostsService {
       isFeatured,
       sortBy,
       sortOrder,
-      requireCategoryValidation: true, // Requiere validación para findPostsByCategoryId
+      requireCategoryValidation: true,
     });
   }
 

@@ -207,7 +207,7 @@ export class BlogPostsController {
     return this.blogPostsService.createPost(createPostDto, user);
   }
 
-  // [PEND] agregar el guard de auth
+  // [PEND] add auth guard
   @Patch(':id')
   async updatePost(
     @Param('id', ParseIntPipe) id: number,
@@ -216,7 +216,7 @@ export class BlogPostsController {
     return this.blogPostsService.updatePostById(id, updatePostDto);
   }
 
-  // [PEND] agregar el guard de auth
+  // [PEND] add auth guard
   @Patch(':id/status')
   async updatePostStatus(
     @Param('id', ParseIntPipe) id: number,
@@ -228,8 +228,8 @@ export class BlogPostsController {
     );
   }
 
-  // [PEND] agregar el guard de auth
-  // [PEND] solo admin puede eliminar
+  // [PEND] add auth guard
+  // [PEND] only admin can delete
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async removePost(@Param('id', ParseIntPipe) id: number): Promise<void> {

@@ -4,8 +4,8 @@ import { PostStatus } from '../../enums';
 export class UpdatePostStatusDto {
   @IsEnum(PostStatus, {
     message:
-      'El status debe ser uno de los valores válidos: DRAFT, PUBLISHED, ARCHIVED',
+      'Status must be one of the valid values: DRAFT, PUBLISHED, ARCHIVED',
   })
-  @IsNotEmpty({ message: 'El status es requerido' })
+  @IsNotEmpty({ message: 'Status is required' })
   status: PostStatus;
 }

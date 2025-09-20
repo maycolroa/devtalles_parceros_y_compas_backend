@@ -1,23 +1,23 @@
 /**
- * Genera un slug amigable para URLs a partir de un texto
- * @param text - Texto del cual generar el slug
- * @returns Slug en formato lowercase con guiones
+ * Generates a URL-friendly slug from a text string
+ * @param text - Text from which to generate the slug
+ * @returns Slug in lowercase format with hyphens
  */
 export function generateSlug(text: string): string {
   return (
     text
       .toLowerCase()
       .trim()
-      // Reemplazar espacios con guiones
+      // Replace spaces with hyphens
       .replace(/\s+/g, '-')
-      // Remover caracteres especiales y acentos
+      // Remove special characters and accents
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
-      // Mantener solo letras, números y guiones
+      // Keep only letters, numbers, and hyphens
       .replace(/[^a-z0-9-]/g, '')
-      // Remover guiones múltiples
+      // Remove multiple hyphens
       .replace(/-+/g, '-')
-      // Remover guiones al inicio y final
+      // Remove hyphens at the beginning and end
       .replace(/^-+|-+$/g, '')
   );
 }
