@@ -64,6 +64,9 @@ import { envs, PRODUCTION } from './configs';
             autoLoadEntities: true,
           }),
       logger: 'advanced-console',
+      ssl: {
+        rejectUnauthorized: false,
+      },
     }),
 
     UserModule,

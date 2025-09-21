@@ -8,6 +8,7 @@ export class IPostWithoutContent {
   commentsCount?: number;
   createdAt: Date;
   excerpt: string;
+  featuredImage?: string;
   id: number;
   isFeatured: boolean;
   likesCount?: number;

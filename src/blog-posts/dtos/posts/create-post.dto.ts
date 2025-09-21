@@ -8,6 +8,7 @@ import {
   MaxLength,
   MinLength,
   IsNumber,
+  IsUrl,
 } from 'class-validator';
 
 import { PostStatus } from '../../enums';
@@ -25,6 +26,11 @@ export class CreatePostDto {
   @MaxLength(500)
   @IsOptional()
   excerpt?: string;
+
+  @IsString()
+  @IsUrl()
+  @IsOptional()
+  featuredImage?: string;
 
   @IsEnum(PostStatus)
   @IsOptional()

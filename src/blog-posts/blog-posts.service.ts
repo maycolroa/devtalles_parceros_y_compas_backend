@@ -167,6 +167,7 @@ export class BlogPostsService {
       title: post.title,
       slug: post.slug,
       excerpt: post.excerpt,
+      featuredImage: post.featuredImage, // ← AGREGADO
       status: post.status,
       isFeatured: post.isFeatured,
       viewsCount: post.viewsCount,
@@ -220,6 +221,7 @@ export class BlogPostsService {
       slug: post.slug,
       content: post.content,
       excerpt: post.excerpt,
+      featuredImage: post.featuredImage, // ← AGREGADO
       status: post.status,
       isFeatured: post.isFeatured,
       isActive: post.isActive,
@@ -316,6 +318,60 @@ export class BlogPostsService {
     return this._transformPostByIdToSummary(post);
   }
 
+  // ← MÉTODO CREATEPOST AGREGADO
+  async createPost(
+  createPostDto: CreatePostDto,
+  user: UserEntity,
+): Promise<PostEntity> {
+  const { categoryIds, ...postData } = createPostDto;
+  
+  // Generar slug único
+  const baseSlug = generateSlug(postData.title);
+  
+  // Función para verificar si el slug existe
+  const checkSlugExists = async (slug: string): Promise<boolean> => {
+    const existingPost = await this.postRepository.findOne({
+      where: { slug, isActive: true }
+    });
+    return !!existingPost;
+  };
+  
+  const slug = await generateUniqueSlug(baseSlug, checkSlugExists);
+  
+  // Crear el post
+  const post = this.postRepository.create({
+    ...postData,
+    slug,
+    author: user,
+  });
+  
+  const savedPost = await this.postRepository.save(post);
+  
+  // Asignar categorías si existen
+  if (categoryIds && categoryIds.length > 0) {
+    const categories = await this.categoryRepository.find({
+      where: categoryIds.map((categoryId) => ({
+        id: categoryId,
+        isActive: true,
+      })),
+    });
+    
+    if (categories.length !== categoryIds.length) {
+      throw new BadRequestException(
+        'One or more categories not found or inactive',
+      );
+    }
+    
+    await this.postRepository
+      .createQueryBuilder()
+      .relation(PostEntity, 'categories')
+      .of(savedPost.id)
+      .add(categoryIds);
+  }
+  
+  return this.findPostById(savedPost.id);
+}
+
   async findCommentsByPostId(
     postId: number,
     commentsPaginationDto: CommentsPaginationDto,
@@ -360,57 +416,15 @@ export class BlogPostsService {
     return likesCount;
   }
 
-  async createPost(
-    createPostDto: CreatePostDto,
-    user: UserEntity,
-  ): Promise<PostEntity> {
-    const { categoryIds, ...postData } = createPostDto;
-
-    const baseSlug = generateSlug(postData.title);
-
-    const checkSlugExistence = async (slug: string): Promise<boolean> => {
-      const existingPost = await this.postRepository.findOne({
-        where: { slug },
-      });
-      return !!existingPost;
-    };
-
-    const uniqueSlug = await generateUniqueSlug(baseSlug, checkSlugExistence);
-
-    let categories: CategoryEntity[] = [];
-    if (categoryIds && categoryIds.length > 0) {
-      categories = await this.categoryRepository.find({
-        where: categoryIds.map((id) => ({ id, isActive: true })),
-      });
-      if (categories.length !== categoryIds.length) {
-        throw new BadRequestException(
-          'One or more categories not found or inactive',
-        );
-      }
-    }
-
-    const postToCreate = {
-      ...postData,
-      slug: uniqueSlug,
-      publishedAt: postData.status === PostStatus.PUBLISHED ? new Date() : null,
-      author: user,
-    };
-
-    const post = this.postRepository.create({
-      ...postToCreate,
-      categories,
-    });
-
-    await this.postRepository.save(post);
-
-    return this.findPostById(post.id);
-  }
-
   async updatePostById(
     id: number,
     updatePostDto: UpdatePostDto,
   ): Promise<PostEntity> {
     const { categoryIds, ...postData } = updatePostDto;
+
+    // AGREGAR LOGGING
+    console.log('🔍 updatePostDto recibido:', updatePostDto);
+    console.log('🔍 postData después de destructuring:', postData);
 
     const existingPost = await this.findPostById(id);
 
@@ -433,6 +447,7 @@ export class BlogPostsService {
       }
     }
 
+    // Manejar categorías
     if (categoryIds !== undefined) {
       if (categoryIds.length > 0) {
         const categories = await this.categoryRepository.find({
@@ -467,6 +482,11 @@ export class BlogPostsService {
 
     const updateData: Partial<PostEntity> = { ...postData };
 
+    // Convertir publishedAt de string a Date si existe
+    if (postData.publishedAt) {
+      updateData.publishedAt = new Date(postData.publishedAt);
+    }
+
     if (postData.status === PostStatus.PUBLISHED && !existingPost.publishedAt) {
       updateData.publishedAt = new Date();
     }
@@ -474,6 +494,9 @@ export class BlogPostsService {
     if (postData.status && postData.status !== PostStatus.PUBLISHED) {
       updateData.publishedAt = null;
     }
+
+    // AGREGAR LOGGING ANTES DE UPDATE
+    console.log('🔍 updateData antes de actualizar:', updateData);
 
     await this.postRepository
       .createQueryBuilder()

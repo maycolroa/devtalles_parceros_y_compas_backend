@@ -9,6 +9,7 @@ export interface IPost {
   content: string;
   createdAt: Date;
   excerpt: string;
+  featuredImage?: string;
   id: number;
   isActive: boolean;
   isFeatured: boolean;
