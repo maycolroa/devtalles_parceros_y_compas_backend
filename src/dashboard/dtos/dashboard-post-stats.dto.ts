@@ -87,4 +87,16 @@ export class DashboardPostStatsDto {
       likeCount: number;
     }>;
   };
+
+  @ApiProperty({
+    description: 'Total number of likes across all posts',
+    example: 2543,
+  })
+  likesCount: number;
+
+  @ApiProperty({
+    description: 'Total number of active comments across all posts',
+    example: 1287,
+  })
+  commentsCount: number;
 }

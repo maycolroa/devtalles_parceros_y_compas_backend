@@ -125,6 +125,23 @@ export class DashboardService {
       .limit(5)
       .getRawMany<PostEngagement>();
 
+    // Get total likes count across all posts
+    const totalLikesCount = await this.likeRepository.count({
+      relations: ['post'],
+      where: {
+        post: { isActive: true },
+      },
+    });
+
+    // Get total active comments count across all posts
+    const totalCommentsCount = await this.commentRepository.count({
+      relations: ['post'],
+      where: {
+        isActive: true,
+        post: { isActive: true },
+      },
+    });
+
     return {
       totalPosts,
       postsByStatus: {
@@ -153,6 +170,8 @@ export class DashboardService {
           likeCount: Number(post.likeCount || 0),
         })),
       },
+      likesCount: totalLikesCount,
+      commentsCount: totalCommentsCount,
     };
   }
 }
