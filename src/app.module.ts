@@ -11,15 +11,19 @@ import { SeedModule } from './seed/seed.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { envs, PRODUCTION } from './configs';
 
+/**
+ * App Module - Main application module with GraphQL and database configuration
+ */
 @Module({
   imports: [
+    // GraphQL configuration with Apollo Server
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
       autoSchemaFile: join(process.cwd(), 'src/schema.gql'),
       sortSchema: true,
       playground: false,
       plugins: [ApolloServerPluginLandingPageLocalDefault()],
-      introspection: envs.nodeEnv !== PRODUCTION,
+      introspection: envs.nodeEnv !== PRODUCTION, // Enable introspection in non-production
       subscriptions: {
         'graphql-ws': true,
         'subscriptions-transport-ws': true,
@@ -35,10 +39,13 @@ import { envs, PRODUCTION } from './configs';
         }
       },
     }),
+
+    // TypeORM database configuration with environment-specific settings
     TypeOrmModule.forRoot({
       type: 'postgres',
       ...(envs.nodeEnv === PRODUCTION
         ? {
+            // Production database configuration
             url: envs.db.url,
             poolSize: 20,
             synchronize: false,
@@ -54,6 +61,7 @@ import { envs, PRODUCTION } from './configs';
             retryAttempts: 3,
           }
         : {
+            // Development database configuration
             host: envs.db.host,
             port: envs.db.port,
             username: envs.db.username,
@@ -69,6 +77,7 @@ import { envs, PRODUCTION } from './configs';
       },
     }),
 
+    // Feature modules
     UserModule,
     SeedModule,
     BlogPostsModule,
@@ -78,6 +87,7 @@ import { envs, PRODUCTION } from './configs';
 export class AppModule implements OnModuleInit {
   private readonly logger = new Logger(AppModule.name);
 
+  // Log database configuration on module initialization
   onModuleInit() {
     const dbInfo =
       envs.nodeEnv === PRODUCTION
