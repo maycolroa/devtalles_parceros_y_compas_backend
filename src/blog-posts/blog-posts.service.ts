@@ -167,7 +167,7 @@ export class BlogPostsService {
       title: post.title,
       slug: post.slug,
       excerpt: post.excerpt,
-      featuredImage: post.featuredImage, // ← AGREGADO
+      featuredImage: post.featuredImage,
       status: post.status,
       isFeatured: post.isFeatured,
       viewsCount: post.viewsCount,
@@ -221,7 +221,7 @@ export class BlogPostsService {
       slug: post.slug,
       content: post.content,
       excerpt: post.excerpt,
-      featuredImage: post.featuredImage, // ← AGREGADO
+      featuredImage: post.featuredImage,
       status: post.status,
       isFeatured: post.isFeatured,
       isActive: post.isActive,
@@ -318,59 +318,58 @@ export class BlogPostsService {
     return this._transformPostByIdToSummary(post);
   }
 
-  // ← MÉTODO CREATEPOST AGREGADO
   async createPost(
-  createPostDto: CreatePostDto,
-  user: UserEntity,
-): Promise<PostEntity> {
-  const { categoryIds, ...postData } = createPostDto;
-  
-  // Generar slug único
-  const baseSlug = generateSlug(postData.title);
-  
-  // Función para verificar si el slug existe
-  const checkSlugExists = async (slug: string): Promise<boolean> => {
-    const existingPost = await this.postRepository.findOne({
-      where: { slug, isActive: true }
+    createPostDto: CreatePostDto,
+    user: UserEntity,
+  ): Promise<PostEntity> {
+    const { categoryIds, ...postData } = createPostDto;
+
+    // Generate unique slug
+    const baseSlug = generateSlug(postData.title);
+
+    // Function to check if the slug exists
+    const checkSlugExists = async (slug: string): Promise<boolean> => {
+      const existingPost = await this.postRepository.findOne({
+        where: { slug, isActive: true },
+      });
+      return !!existingPost;
+    };
+
+    const slug = await generateUniqueSlug(baseSlug, checkSlugExists);
+
+    // Create the post
+    const post = this.postRepository.create({
+      ...postData,
+      slug,
+      author: user,
     });
-    return !!existingPost;
-  };
-  
-  const slug = await generateUniqueSlug(baseSlug, checkSlugExists);
-  
-  // Crear el post
-  const post = this.postRepository.create({
-    ...postData,
-    slug,
-    author: user,
-  });
-  
-  const savedPost = await this.postRepository.save(post);
-  
-  // Asignar categorías si existen
-  if (categoryIds && categoryIds.length > 0) {
-    const categories = await this.categoryRepository.find({
-      where: categoryIds.map((categoryId) => ({
-        id: categoryId,
-        isActive: true,
-      })),
-    });
-    
-    if (categories.length !== categoryIds.length) {
-      throw new BadRequestException(
-        'One or more categories not found or inactive',
-      );
+
+    const savedPost = await this.postRepository.save(post);
+
+    // Assign categories if they exist
+    if (categoryIds && categoryIds.length > 0) {
+      const categories = await this.categoryRepository.find({
+        where: categoryIds.map((categoryId) => ({
+          id: categoryId,
+          isActive: true,
+        })),
+      });
+
+      if (categories.length !== categoryIds.length) {
+        throw new BadRequestException(
+          'One or more categories not found or inactive',
+        );
+      }
+
+      await this.postRepository
+        .createQueryBuilder()
+        .relation(PostEntity, 'categories')
+        .of(savedPost.id)
+        .add(categoryIds);
     }
-    
-    await this.postRepository
-      .createQueryBuilder()
-      .relation(PostEntity, 'categories')
-      .of(savedPost.id)
-      .add(categoryIds);
+
+    return this.findPostById(savedPost.id);
   }
-  
-  return this.findPostById(savedPost.id);
-}
 
   async findCommentsByPostId(
     postId: number,
@@ -422,10 +421,6 @@ export class BlogPostsService {
   ): Promise<PostEntity> {
     const { categoryIds, ...postData } = updatePostDto;
 
-    // AGREGAR LOGGING
-    console.log('🔍 updatePostDto recibido:', updatePostDto);
-    console.log('🔍 postData después de destructuring:', postData);
-
     const existingPost = await this.findPostById(id);
 
     if (
@@ -447,7 +442,6 @@ export class BlogPostsService {
       }
     }
 
-    // Manejar categorías
     if (categoryIds !== undefined) {
       if (categoryIds.length > 0) {
         const categories = await this.categoryRepository.find({
@@ -482,7 +476,6 @@ export class BlogPostsService {
 
     const updateData: Partial<PostEntity> = { ...postData };
 
-    // Convertir publishedAt de string a Date si existe
     if (postData.publishedAt) {
       updateData.publishedAt = new Date(postData.publishedAt);
     }
@@ -494,9 +487,6 @@ export class BlogPostsService {
     if (postData.status && postData.status !== PostStatus.PUBLISHED) {
       updateData.publishedAt = null;
     }
-
-    // AGREGAR LOGGING ANTES DE UPDATE
-    console.log('🔍 updateData antes de actualizar:', updateData);
 
     await this.postRepository
       .createQueryBuilder()
