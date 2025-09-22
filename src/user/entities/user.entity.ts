@@ -1,29 +1,29 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-// Entidad que mapea a la tabla 'users' en la base de datos
+// Entity that maps to 'users' table in database
 @Entity('users')
 export class UserEntity {
-  // Clave primaria generada automáticamente como UUID
+  // Auto-generated primary key as UUID
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Email único del usuario
+  // Unique user email
   @Column('text', { unique: true })
   email: string;
 
-  // Contraseña encriptada (opcional para consultas)
+  // Encrypted password (optional for queries)
   @Column('text')
   password?: string;
 
-  // Nombre completo del usuario
+  // User full name
   @Column('text')
   fullName: string;
 
-  // Estado activo/inactivo del usuario (por defecto activo)
+  // User active/inactive status (default active)
   @Column('bool', { default: true })
   isActive: boolean;
 
-  // Roles del usuario (array con rol 'user' por defecto)
+  // User roles (array with 'user' role as default)
   @Column('text', { array: true, default: ['user'] })
   roles: string[];
 }

@@ -8,6 +8,9 @@ import { JwtPayload } from '../interfaces/jwt-payload.interface';
 import { UserEntity } from '../entities/user.entity';
 import { envs } from '../../configs';
 
+/**
+ * JWT Strategy - Handles JWT token validation and user authentication
+ */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -15,11 +18,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly userRepository: Repository<UserEntity>,
   ) {
     super({
-      secretOrKey: envs.jwt.secret,
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      secretOrKey: envs.jwt.secret, // JWT secret for token verification
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(), // Extract token from Authorization header
     });
   }
 
+  /**
+   * Validates JWT payload and returns authenticated user
+   * @param payload - JWT payload containing user ID
+   * @returns Authenticated user entity
+   * @throws UnauthorizedException if token is invalid or user is inactive
+   */
   async validate(payload: JwtPayload): Promise<UserEntity> {
     const { id } = payload;
     const user = await this.userRepository.findOneBy({ id });

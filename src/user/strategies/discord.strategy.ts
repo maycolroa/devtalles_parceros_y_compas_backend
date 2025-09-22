@@ -4,6 +4,9 @@ import { Strategy } from 'passport-discord';
 
 import { envs } from '../../configs';
 
+/**
+ * Discord OAuth Strategy - Handles Discord authentication flow
+ */
 @Injectable()
 export class DiscordStrategy extends PassportStrategy(Strategy, 'discord') {
   constructor() {
@@ -11,19 +14,26 @@ export class DiscordStrategy extends PassportStrategy(Strategy, 'discord') {
       clientID: envs.discord.clientId,
       clientSecret: envs.discord.clientSecret,
       callbackURL: envs.discord.callbackUrl,
-      scope: ['identify', 'email'], // Permisos que solicitamos a Discord
+      scope: ['identify', 'email'], // Permissions requested from Discord
     });
   }
 
+  /**
+   * Validates Discord user and extracts profile data
+   * @param accessToken - Discord access token
+   * @param refreshToken - Discord refresh token
+   * @param profile - Discord user profile
+   * @returns User object with Discord data
+   */
   async validate(
     accessToken: string,
     refreshToken: string,
     profile: any,
   ): Promise<any> {
-    // Extraer información del perfil de Discord
+    // Extract information from Discord profile
     const { id, username, email, avatar } = profile;
 
-    // Crear objeto usuario con datos de Discord
+    // Create user object with Discord data
     const user = {
       discordId: id,
       username: username,

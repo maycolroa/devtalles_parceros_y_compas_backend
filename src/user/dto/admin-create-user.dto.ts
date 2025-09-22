@@ -1,43 +1,44 @@
-import { 
-  IsEmail, 
-  IsString, 
-  IsOptional, 
-  IsBoolean, 
+import {
+  IsEmail,
+  IsString,
+  IsOptional,
+  IsBoolean,
   IsArray,
-  MinLength, 
-  MaxLength, 
-  Matches 
+  MinLength,
+  MaxLength,
+  Matches,
 } from 'class-validator';
 
-// DTO para crear usuarios desde panel administrativo
+// DTO for creating users from administrative panel
 export class AdminCreateUserDto {
-    // Email válido y requerido
-    @IsEmail()
-    @IsString()
-    email: string;
-    
-    // Contraseña con validaciones de seguridad
-    @IsString()
-    @MinLength(6)
-    @MaxLength(50)
-    @Matches(/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z]).*$/, {
-        message: 'La contraseña debe tener una mayúscula, una minúscula y un número',
-    })
-    password: string;
-    
-    // Nombre completo con mínimo 3 caracteres
-    @IsString()
-    @MinLength(3)
-    fullName: string;
+  // Valid and required email
+  @IsEmail()
+  @IsString()
+  email: string;
 
-    // Estado activo/inactivo (opcional, por defecto true)
-    @IsOptional()
-    @IsBoolean()
-    isActive?: boolean;
+  // Password with security validations
+  @IsString()
+  @MinLength(6)
+  @MaxLength(50)
+  @Matches(/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z]).*$/, {
+    message:
+      'La contraseña debe tener una mayúscula, una minúscula y un número',
+  })
+  password: string;
 
-    // Roles (opcional, por defecto ['user'])
-    @IsOptional()
-    @IsArray()
-    @IsString({ each: true })
-    roles?: string[];
+  // Full name with minimum 3 characters
+  @IsString()
+  @MinLength(3)
+  fullName: string;
+
+  // Active/inactive status (optional, default true)
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  // User roles (optional, default ['user'])
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  roles?: string[];
 }

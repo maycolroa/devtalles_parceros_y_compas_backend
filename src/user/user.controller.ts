@@ -30,27 +30,30 @@ import { GetUser } from './decorators/get-user.decorator';
 import { UserEntity } from './entities/user.entity';
 import type { Response } from 'express';
 
+/**
+ * Users Controller - Handles user authentication, management and Discord OAuth
+ */
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   // ========================================
-  // RUTAS ORIGINALES (sin cambios)
+  // ORIGINAL ROUTES (unchanged)
   // ========================================
 
-  // Ruta para registrar usuarios (registro público)
+  // Public user registration
   @Post('register')
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
   }
 
-  // Ruta para iniciar sesión
+  // User login
   @Post('login')
   loginUser(@Body() loginUserDto: LoginUserDto) {
     return this.usersService.loginUser(loginUserDto);
   }
 
-  // Ruta privada protegida con autenticación (original)
+  // Protected route for testing authentication
   @Get('private')
   @UseGuards(AuthGuard())
   testingPrivateRoute(@GetUser() user: UserEntity) {
@@ -61,34 +64,33 @@ export class UsersController {
   }
 
   // ========================================
-  // RUTAS DE AUTENTICACIÓN DISCORD
+  // DISCORD AUTHENTICATION ROUTES
   // ========================================
 
-  // Iniciar proceso de autenticación con Discord
+  // Start Discord OAuth flow
   @Get('auth/discord')
   @UseGuards(AuthGuard('discord'))
   discordAuth() {
-    // Este endpoint redirige automáticamente a Discord
-    // No necesita implementación, Passport maneja todo
+    // Redirects automatically to Discord - Passport handles everything
   }
 
-  // Callback de Discord después de la autenticación
+  // Discord OAuth callback
   @Get('auth/discord/callback')
   @UseGuards(AuthGuard('discord'))
   async discordCallback(@Req() req: any, @Res() res: Response) {
     try {
-      // El usuario de Discord viene en req.user gracias a la estrategia
+      // Discord user data comes from req.user via strategy
       const discordUser = req.user;
 
-      // Buscar o crear usuario en nuestra base de datos
+      // Find or create user in our database
       const result = await this.usersService.handleDiscordLogin(discordUser);
 
       if (result.success) {
-        // Redirigir al frontend con el token
+        // Redirect to frontend with token
         const frontendUrl = `http://localhost:5173/auth/discord/success?token=${result.token}&user=${encodeURIComponent(JSON.stringify(result.user))}`;
         return res.redirect(frontendUrl);
       } else {
-        // Redirigir al frontend con error
+        // Redirect to frontend with error
         const frontendUrl = `http://localhost:5173/auth/discord/error?message=${encodeURIComponent(result.message)}`;
         return res.redirect(frontendUrl);
       }
@@ -100,10 +102,10 @@ export class UsersController {
   }
 
   // ========================================
-  // NUEVAS RUTAS DE USUARIO
+  // NEW USER ROUTES
   // ========================================
 
-  // Validar token (útil para el frontend)
+  // Validate JWT token
   @Get('validate-token')
   @UseGuards(AuthGuard())
   validateToken(@GetUser() user: UserEntity) {
@@ -120,7 +122,7 @@ export class UsersController {
     };
   }
 
-  // Obtener perfil del usuario actual
+  // Get current user profile
   @Get('profile')
   @UseGuards(AuthGuard())
   getProfile(@GetUser() user: UserEntity) {
@@ -137,10 +139,10 @@ export class UsersController {
   }
 
   // ========================================
-  // RUTAS ADMINISTRATIVAS (requieren autenticación)
+  // ADMINISTRATIVE ROUTES (require authentication)
   // ========================================
 
-  // Verificar si un email ya existe (útil para validaciones en tiempo real)
+  // Check if email exists (for real-time validation)
   @Get('check-email')
   @UseGuards(AuthGuard())
   async checkEmail(
@@ -155,11 +157,11 @@ export class UsersController {
     return { exists };
   }
 
-  // Obtener estadísticas de usuarios
+  // Get user statistics (admin only)
   @Get('statistics')
   @UseGuards(AuthGuard())
   async getStatistics(@GetUser() currentUser: UserEntity) {
-    // Solo usuarios con rol admin pueden ver estadísticas
+    // Only admin users can view statistics
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para ver estadísticas');
     }
@@ -167,14 +169,14 @@ export class UsersController {
     return this.usersService.getStatistics();
   }
 
-  // Obtener todos los usuarios (con filtros y paginación)
+  // Get all users with filters and pagination (admin only)
   @Get('admin/list')
   @UseGuards(AuthGuard())
   async findAll(
     @Query(new ValidationPipe({ transform: true })) filterDto: UserFilterDto,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Solo usuarios con rol admin pueden listar todos los usuarios
+    // Only admin users can list all users
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para listar usuarios');
     }
@@ -182,14 +184,14 @@ export class UsersController {
     return this.usersService.findAll(filterDto);
   }
 
-  // Crear usuario desde admin (con más opciones que el registro público)
+  // Create user from admin panel (more options than public registration)
   @Post('admin/create')
   @UseGuards(AuthGuard())
   async createByAdmin(
     @Body() adminCreateUserDto: AdminCreateUserDto,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Solo usuarios con rol admin pueden crear otros usuarios
+    // Only admin users can create other users
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para crear usuarios');
     }
@@ -197,14 +199,14 @@ export class UsersController {
     return this.usersService.createByAdmin(adminCreateUserDto);
   }
 
-  // Obtener usuario específico por ID
+  // Get specific user by ID
   @Get('admin/:id')
   @UseGuards(AuthGuard())
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Admin puede ver cualquier usuario, usuarios normales solo su propio perfil
+    // Admin can view any user, regular users only their own profile
     if (!currentUser.roles.includes('admin') && currentUser.id !== id) {
       throw new ForbiddenException('No tienes permisos para ver este usuario');
     }
@@ -212,7 +214,7 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
-  // Actualizar usuario
+  // Update user
   @Put('admin/:id')
   @UseGuards(AuthGuard())
   async update(
@@ -220,14 +222,14 @@ export class UsersController {
     @Body() updateUserDto: UpdateUserDto,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Admin puede actualizar cualquier usuario, usuarios normales solo su propio perfil
+    // Admin can update any user, regular users only their own profile
     if (!currentUser.roles.includes('admin') && currentUser.id !== id) {
       throw new ForbiddenException(
         'No tienes permisos para actualizar este usuario',
       );
     }
 
-    // Si no es admin y está tratando de cambiar roles, denegar
+    // If not admin and trying to change roles, deny
     if (!currentUser.roles.includes('admin') && updateUserDto.roles) {
       delete updateUserDto.roles;
     }
@@ -235,7 +237,7 @@ export class UsersController {
     return this.usersService.update(id, updateUserDto);
   }
 
-  // Eliminar usuario
+  // Delete user (admin only)
   @Delete('admin/:id')
   @UseGuards(AuthGuard())
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -243,12 +245,12 @@ export class UsersController {
     @Param('id', ParseUUIDPipe) id: string,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Solo admin puede eliminar usuarios
+    // Only admin can delete users
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException('No tienes permisos para eliminar usuarios');
     }
 
-    // Evitar que el admin se elimine a sí mismo
+    // Prevent admin from deleting their own account
     if (currentUser.id === id) {
       throw new BadRequestException('No puedes eliminar tu propia cuenta');
     }
@@ -256,7 +258,7 @@ export class UsersController {
     return this.usersService.remove(id);
   }
 
-  // Cambiar estado de usuario (activar/desactivar)
+  // Toggle user status (activate/deactivate)
   @Put('admin/:id/status')
   @UseGuards(AuthGuard())
   async toggleStatus(
@@ -264,14 +266,14 @@ export class UsersController {
     @Body('isActive') isActive: boolean,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Solo admin puede cambiar estados
+    // Only admin can change user status
     if (!currentUser.roles.includes('admin')) {
       throw new ForbiddenException(
         'No tienes permisos para cambiar estados de usuario',
       );
     }
 
-    // Evitar que el admin se desactive a sí mismo
+    // Prevent admin from deactivating their own account
     if (currentUser.id === id && !isActive) {
       throw new BadRequestException('No puedes desactivar tu propia cuenta');
     }
@@ -280,23 +282,23 @@ export class UsersController {
   }
 
   // ========================================
-  // RUTAS DE PERFIL DE USUARIO
+  // USER PROFILE ROUTES
   // ========================================
 
-  // Actualizar perfil propio (versión simplificada para usuarios normales)
+  // Update own profile (simplified version for regular users)
   @Put('profile')
   @UseGuards(AuthGuard())
   async updateProfile(
     @Body() updateUserDto: UpdateUserDto,
     @GetUser() currentUser: UserEntity,
   ) {
-    // Usuarios normales no pueden cambiar roles ni estado
+    // Regular users cannot change roles or status
     const { roles, isActive, ...allowedUpdates } = updateUserDto;
 
     return this.usersService.update(currentUser.id, allowedUpdates);
   }
 
-  // Cambiar contraseña propia
+  // Change own password
   @Put('profile/password')
   @UseGuards(AuthGuard())
   async changePassword(
