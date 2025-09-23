@@ -1,23 +1,35 @@
-# Definición de servicios de Docker Compose
+# docker-compose.yml - VERSIÓN CORREGIDA Y LIMPIA
 services:
-  # Servicio de base de datos PostgreSQL
-  db:
-    # Imagen de PostgreSQL versión 14.3 desde Docker Hub
-    image: postgres:14.3
-    # Reinicia automáticamente el contenedor si se detiene o falla
-    restart: always
-    # Mapeo de puertos: puerto_host:puerto_contenedor
+  # --- Servicio de la Base de Datos (Local) ---
+  postgres_db_dev:
+    image: postgres:15-alpine
+    container_name: postgres_db_dev
+    restart: unless-stopped
     ports:
-      - "5432:5432"  # Puerto 5432 del contenedor accesible desde el puerto 5432 del host
-    # Variables de entorno para configurar PostgreSQL
+      - "5433:5432"
     environment:
-      # Contraseña del usuario postgres (lee del archivo .env)
+      POSTGRES_USER: ${DB_USERNAME}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-      # Nombre de la base de datos a crear automáticamente (lee del archivo .env)
       POSTGRES_DB: ${DB_NAME}
-    # Nombre personalizado para el contenedor
-    container_name: blog
-    # Montaje de volúmenes para persistir los datos
     volumes:
-      # Mapea la carpeta local ./postgres a la carpeta de datos de PostgreSQL en el contenedor
-      - ./postgres:/var/lib/postgresql/data
+      - db_data_dev:/var/lib/postgresql/data
+
+  # --- Servicio del Backend (Node.js) ---
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: node_backend_dev
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./.env.development
+    environment:
+      - DB_HOST=postgres_db_dev
+    depends_on:
+      - postgres_db_dev
+
+# --- Volúmenes ---
+volumes:
+  db_data_dev:

@@ -1,0 +1,13 @@
+# Archivos de Git y configuración de editor
+.git
+.gitignore
+.vscode
+
+# Dependencias (se instalan en el contenedor)
+node_modules
+
+# Carpeta de salida de la compilación (se genera en el contenedor)
+dist
+
+# Archivos de entorno locales (se manejarán con Docker Compose)
+.env

@@ -37,8 +37,10 @@ import { envs, PRODUCTION } from './configs';
     }),
     TypeOrmModule.forRoot({
       type: 'postgres',
+      // Esta lógica condicional ya estaba perfecta.
       ...(envs.nodeEnv === PRODUCTION
         ? {
+            // Configuración para PRODUCCIÓN (NeonDB)
             url: envs.db.url,
             poolSize: 20,
             synchronize: false,
@@ -47,13 +49,14 @@ import { envs, PRODUCTION } from './configs';
             ssl: {
               rejectUnauthorized: true,
             },
-            connectionTimeoutMillis: 15000, // 15 seconds
-            idleTimeoutMillis: 30000, // 30 seconds
-            maxQueryExecutionTime: 10000, // 10 seconds
-            retryDelay: 3000, // 3 seconds
+            connectionTimeoutMillis: 15000,
+            idleTimeoutMillis: 30000,
+            maxQueryExecutionTime: 10000,
+            retryDelay: 3000,
             retryAttempts: 3,
           }
         : {
+            // Configuración para DESARROLLO (Docker)
             host: envs.db.host,
             port: envs.db.port,
             username: envs.db.username,
@@ -62,11 +65,12 @@ import { envs, PRODUCTION } from './configs';
             synchronize: true,
             logging: ['error', 'warn', 'info'],
             autoLoadEntities: true,
+            // NO se necesita SSL aquí
           }),
       logger: 'advanced-console',
-      ssl: {
-        rejectUnauthorized: false,
-      },
+      // LÍNEA PROBLEMÁTICA ELIMINADA:
+      // Se eliminó el bloque 'ssl' que estaba aquí fuera,
+      // ya que forzaba la conexión segura en AMBOS entornos.
     }),
 
     UserModule,
