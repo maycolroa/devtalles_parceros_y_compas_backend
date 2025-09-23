@@ -1,8 +1,5 @@
 import { BlogPostsModule } from './blog-posts.module';
 
-// Set NODE_ENV for tests
-process.env.NODE_ENV = 'development';
-
 // Mock de TypeORM
 jest.mock('@nestjs/typeorm', () => ({
   TypeOrmModule: {

@@ -13,15 +13,13 @@ import {
 import { PostStatus } from './enums';
 import { UsersService } from '../user/user.service';
 import { UserEntity } from '../user/entities/user.entity';
-import { CreateCommentDto } from './dtos';
+import { CreateCommentDto } from './dtos/comments';
 
 describe('BlogPostsService', () => {
   let service: BlogPostsService;
   let postRepository: Repository<PostEntity>;
   let categoryRepository: Repository<CategoryEntity>;
   let commentRepository: Repository<CommentEntity>;
-  let likeRepository: Repository<LikeEntity>;
-  let usersService: UsersService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -134,10 +132,6 @@ describe('BlogPostsService', () => {
     commentRepository = module.get<Repository<CommentEntity>>(
       getRepositoryToken(CommentEntity),
     );
-    likeRepository = module.get<Repository<LikeEntity>>(
-      getRepositoryToken(LikeEntity),
-    );
-    usersService = module.get<UsersService>(UsersService);
   });
 
   it('should be defined', () => {
