@@ -8,16 +8,23 @@ import {
   MaxLength,
   Matches,
 } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 // DTO for validating user update data
 export class UpdateUserDto {
-  // Valid and optional email
+  @ApiPropertyOptional({
+    description: 'User email address (must be unique)',
+    example: 'john.doe@example.com',
+  })
   @IsOptional()
   @IsEmail()
   @IsString()
   email?: string;
 
-  // Optional password with security validations
+  @ApiPropertyOptional({
+    description: 'New password (must contain uppercase, lowercase and number)',
+    example: 'MyNewSecurePassword123',
+  })
   @IsOptional()
   @IsString()
   @MinLength(6)
@@ -28,18 +35,28 @@ export class UpdateUserDto {
   })
   password?: string;
 
-  // Optional full name
+  @ApiPropertyOptional({
+    description: 'User full name',
+    example: 'John Smith',
+  })
   @IsOptional()
   @IsString()
   @MinLength(3)
   fullName?: string;
 
-  // Optional active/inactive status
+  @ApiPropertyOptional({
+    description: 'User active status (only admins can modify)',
+    example: true,
+  })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
-  // Optional roles (array of strings)
+  @ApiPropertyOptional({
+    description: 'User roles (only admins can modify)',
+    example: ['user', 'admin'],
+    type: [String],
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })

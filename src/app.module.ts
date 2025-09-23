@@ -12,7 +12,15 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { envs, PRODUCTION } from './configs';
 
 /**
- * App Module - Main application module with GraphQL and database configuration
+ * App Module - Main application module with GraphQL, database, and Swagger configuration
+ *
+ * This module configures:
+ * - GraphQL with Apollo Server
+ * - TypeORM database connection (PostgreSQL)
+ * - Feature modules (Users, Blog, Dashboard, etc.)
+ * - Environment-specific configurations
+ *
+ * Swagger documentation is configured in main.ts bootstrap function
  */
 @Module({
   imports: [
@@ -48,8 +56,8 @@ import { envs, PRODUCTION } from './configs';
             // Production database configuration
             url: envs.db.url,
             poolSize: 20,
-            synchronize: false,
-            logging: ['error'],
+            synchronize: false, // Never use synchronize in production
+            logging: ['error'], // Minimal logging in production
             autoLoadEntities: true,
             ssl: {
               rejectUnauthorized: true,
@@ -67,8 +75,8 @@ import { envs, PRODUCTION } from './configs';
             username: envs.db.username,
             password: envs.db.password,
             database: envs.db.database,
-            synchronize: true,
-            logging: ['error', 'warn', 'info'],
+            synchronize: true, // Auto-sync schema in development
+            logging: ['error', 'warn', 'info'], // Verbose logging in development
             autoLoadEntities: true,
           }),
       logger: 'advanced-console',
@@ -78,23 +86,29 @@ import { envs, PRODUCTION } from './configs';
     }),
 
     // Feature modules
-    UserModule,
-    SeedModule,
-    BlogPostsModule,
-    DashboardModule,
+    UserModule, // User management, authentication, and Discord OAuth
+    SeedModule, // Database seeding utilities
+    BlogPostsModule, // Blog posts management
+    DashboardModule, // Dashboard and analytics
   ],
 })
 export class AppModule implements OnModuleInit {
   private readonly logger = new Logger(AppModule.name);
 
-  // Log database configuration on module initialization
+  /**
+   * Log database configuration on module initialization
+   * Provides visibility into which database configuration is being used
+   */
   onModuleInit() {
     const dbInfo =
       envs.nodeEnv === PRODUCTION
         ? `Production DB (URL: ${envs.db.url?.slice(0, 30)}...)`
         : `Development DB (Host: ${envs.db.host}:${envs.db.port}, Database: ${envs.db.database})`;
 
-    this.logger.log(`Database configuration: ${dbInfo}`);
-    this.logger.log(`Environment: ${envs.nodeEnv}`);
+    this.logger.log(`🗄️  Database configuration: ${dbInfo}`);
+    this.logger.log(`🌍 Environment: ${envs.nodeEnv}`);
+    this.logger.log(
+      `📊 GraphQL introspection: ${envs.nodeEnv !== PRODUCTION ? 'enabled' : 'disabled'}`,
+    );
   }
 }

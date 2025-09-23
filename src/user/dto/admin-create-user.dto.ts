@@ -8,15 +8,22 @@ import {
   MaxLength,
   Matches,
 } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // DTO for creating users from administrative panel
 export class AdminCreateUserDto {
-  // Valid and required email
+  @ApiProperty({
+    description: 'User email address (must be unique)',
+    example: 'jane.admin@example.com',
+  })
   @IsEmail()
   @IsString()
   email: string;
 
-  // Password with security validations
+  @ApiProperty({
+    description: 'User password (must contain uppercase, lowercase and number)',
+    example: 'AdminPassword123',
+  })
   @IsString()
   @MinLength(6)
   @MaxLength(50)
@@ -26,17 +33,27 @@ export class AdminCreateUserDto {
   })
   password: string;
 
-  // Full name with minimum 3 characters
+  @ApiProperty({
+    description: 'User full name',
+    example: 'Jane Administrator',
+  })
   @IsString()
   @MinLength(3)
   fullName: string;
 
-  // Active/inactive status (optional, default true)
+  @ApiPropertyOptional({
+    description: 'User active status (defaults to true)',
+    example: true,
+  })
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
-  // User roles (optional, default ['user'])
+  @ApiPropertyOptional({
+    description: 'User roles (defaults to ["user"])',
+    example: ['user', 'admin'],
+    type: [String],
+  })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
