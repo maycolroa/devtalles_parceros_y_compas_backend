@@ -54,11 +54,7 @@ import { envs, PRODUCTION } from './configs';
       // Esta lógica condicional ya estaba perfecta.
       ...(envs.nodeEnv === PRODUCTION
         ? {
-<<<<<<< HEAD
-            // Configuración para PRODUCCIÓN (NeonDB)
-=======
             // Production database configuration
->>>>>>> b326a5d4e0b15c4dc8e870bf1c7e6bd737f6cee1
             url: envs.db.url,
             poolSize: 20,
             synchronize: false, // Never use synchronize in production
@@ -74,11 +70,7 @@ import { envs, PRODUCTION } from './configs';
             retryAttempts: 3,
           }
         : {
-<<<<<<< HEAD
-            // Configuración para DESARROLLO (Docker)
-=======
             // Development database configuration
->>>>>>> b326a5d4e0b15c4dc8e870bf1c7e6bd737f6cee1
             host: envs.db.host,
             port: envs.db.port,
             username: envs.db.username,
@@ -87,12 +79,8 @@ import { envs, PRODUCTION } from './configs';
             synchronize: true, // Auto-sync schema in development
             logging: ['error', 'warn', 'info'], // Verbose logging in development
             autoLoadEntities: true,
-            // NO se necesita SSL aquí
           }),
       logger: 'advanced-console',
-      // LÍNEA PROBLEMÁTICA ELIMINADA:
-      // Se eliminó el bloque 'ssl' que estaba aquí fuera,
-      // ya que forzaba la conexión segura en AMBOS entornos.
     }),
 
     // Feature modules
