@@ -10,8 +10,12 @@ import {
   LikeEntity,
 } from '../blog-posts/entities';
 
+/**
+ * Dashboard Module - Handles analytics and dashboard functionality
+ */
 @Module({
   imports: [
+    // Import blog entities for dashboard statistics
     TypeOrmModule.forFeature([
       PostEntity,
       CategoryEntity,
@@ -21,6 +25,6 @@ import {
   ],
   controllers: [DashboardController],
   providers: [DashboardService],
-  exports: [DashboardService],
+  exports: [DashboardService], // Export service for use in other modules
 })
 export class DashboardModule {}

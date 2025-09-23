@@ -1,22 +1,39 @@
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from "class-validator";
+import {
+  IsEmail,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
 
-// DTO para validar datos de creación de usuario
+// DTO for validating user creation data
 export class CreateUserDto {
-    // Email válido y requerido
-    @IsEmail()
-    @IsString()
-    email: string;
-    
-    // Contraseña con validaciones de seguridad
-    @IsString()
-    @MaxLength(50) // Máximo 50 caracteres
-    @Matches(/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z]).*$/, {
-        message: 'La contraseña debe tener una mayúscula, una minúscula y un número',
-    })
-    password: string;
-    
-    // Nombre completo con mínimo 3 caracteres
-    @IsString()
-    @MinLength(3)
-    fullName: string;
+  @ApiProperty({
+    description: 'User email address (must be unique)',
+    example: 'john.doe@example.com',
+  })
+  @IsEmail()
+  @IsString()
+  email: string;
+
+  @ApiProperty({
+    description: 'User password (must contain uppercase, lowercase and number)',
+    example: 'MySecurePassword123',
+  })
+  @IsString()
+  @MaxLength(50)
+  @Matches(/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z]).*$/, {
+    message:
+      'La contraseña debe tener una mayúscula, una minúscula y un número',
+  })
+  password: string;
+
+  @ApiProperty({
+    description: 'User full name',
+    example: 'John Doe',
+  })
+  @IsString()
+  @MinLength(3)
+  fullName: string;
 }

@@ -10,9 +10,18 @@ import { UserEntity } from './entities/user.entity';
 import { DiscordStrategy } from './strategies/discord.strategy';
 import { envs } from '../configs';
 
+/**
+ * User Module - Handles authentication, user management and Discord OAuth
+ */
 @Module({
   controllers: [UsersController],
-  providers: [UsersService, JwtStrategy, DiscordStrategy],
+
+  providers: [
+    UsersService, // User business logic
+    JwtStrategy, // JWT authentication
+    DiscordStrategy, // Discord OAuth
+  ],
+
   imports: [
     TypeOrmModule.forFeature([UserEntity]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
@@ -23,6 +32,8 @@ import { envs } from '../configs';
       },
     }),
   ],
+
+  // Export for use in other modules
   exports: [
     TypeOrmModule,
     JwtStrategy,

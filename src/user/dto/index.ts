@@ -1,4 +1,4 @@
-// Exportar todos los DTOs del módulo user
+// Export all DTOs from user module
 export { CreateUserDto } from './create-user.dto';
 export { LoginUserDto } from './login-user.dto';
 export { UpdateUserDto } from './update-user.dto';

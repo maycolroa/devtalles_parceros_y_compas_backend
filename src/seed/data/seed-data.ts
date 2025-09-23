@@ -1,6 +1,6 @@
 import { PostStatus } from '../../blog-posts/enums';
 
-// Datos de usuarios de prueba
+// Test user data
 export const usersData = [
   {
     email: 'admin@blog.com',
@@ -25,6 +25,7 @@ export const usersData = [
   },
 ];
 
+// Blog categories data
 export const categoriesData = [
   {
     name: 'Tecnología',
@@ -58,6 +59,7 @@ export const categoriesData = [
   },
 ];
 
+// Blog posts data with content
 export const postsData = [
   {
     title: 'Introducción a NestJS: Framework para Node.js',
@@ -343,6 +345,7 @@ Docker simplifica el desarrollo y el despliegue de aplicaciones.
   },
 ];
 
+// Sample comments data
 export const commentsData = [
   {
     user: 'Ana García',
@@ -376,8 +379,9 @@ export const commentsData = [
   },
 ];
 
+// Likes data (anonymous and registered users)
 export const likesData = [
-  { ipAddress: '192.168.1.1' },
+  { ipAddress: '192.168.1.1' }, // Anonymous user likes
   { ipAddress: '192.168.1.2' },
   { ipAddress: '192.168.1.3' },
   { ipAddress: '192.168.1.1' },
@@ -385,7 +389,7 @@ export const likesData = [
   { ipAddress: '192.168.1.2' },
   { ipAddress: '192.168.1.5' },
   { ipAddress: '192.168.1.3' },
-  { userEmail: 'admin@blog.com' },
+  { userEmail: 'admin@blog.com' }, // Registered user likes
   { userEmail: 'autor@blog.com' },
   { userEmail: 'editor@blog.com' },
 ];

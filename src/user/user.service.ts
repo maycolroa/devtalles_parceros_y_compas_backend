@@ -19,6 +19,11 @@ import * as bcrypt from 'bcrypt';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { JwtService } from '@nestjs/jwt';
 
+/**
+ * Users Service
+ * Handles all user-related operations including authentication, CRUD operations,
+ * administrative functions, and Discord integration
+ */
 @Injectable()
 export class UsersService {
   constructor(
@@ -28,15 +33,20 @@ export class UsersService {
   ) {}
 
   // ========================================
-  // MÉTODOS ORIGINALES (sin cambios)
+  // ORIGINAL METHODS (unchanged)
   // ========================================
 
-  // Función original para crear usuarios (registro público)
+  /**
+   * Creates a new user account (public registration)
+   * @param createUserDto - User data for registration
+   * @returns Created user with JWT token
+   * @throws BadRequestException if email already exists
+   */
   async create(createUserDto: CreateUserDto) {
     try {
       const { password, ...userData } = createUserDto;
 
-      // Verificar si el email ya existe
+      // Check if email already exists
       const existingUser = await this.userRepository.findOne({
         where: { email: createUserDto.email },
       });
@@ -45,14 +55,14 @@ export class UsersService {
         throw new BadRequestException('El email ya está registrado');
       }
 
-      // Crear usuario con contraseña encriptada
+      // Create user with encrypted password
       const user = this.userRepository.create({
         ...userData,
         password: bcrypt.hashSync(password, 10),
       });
       await this.userRepository.save(user);
 
-      // Eliminar contraseña de la respuesta
+      // Remove password from response
       delete user.password;
 
       return {
@@ -67,11 +77,16 @@ export class UsersService {
     }
   }
 
-  // Función original para iniciar sesión
+  /**
+   * Authenticates user login
+   * @param loginUserDto - Login credentials (email and password)
+   * @returns User data with JWT token
+   * @throws UnauthorizedException if credentials are invalid or user is inactive
+   */
   async loginUser(loginUserDto: LoginUserDto) {
     const { email, password } = loginUserDto;
 
-    // Buscar usuario por email incluyendo la contraseña y todos los campos necesarios
+    // Find user by email including password and all necessary fields
     const user = await this.userRepository.findOne({
       where: { email },
       select: {
@@ -88,19 +103,19 @@ export class UsersService {
       throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
 
-    // Verificar si el usuario está activo
+    // Check if user is active
     if (!user.isActive) {
       throw new UnauthorizedException(
         'Usuario inactivo. Contacte al administrador.',
       );
     }
 
-    // Verificar contraseña
+    // Verify password
     if (!bcrypt.compareSync(password, user.password!)) {
       throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
 
-    // Eliminar contraseña de la respuesta
+    // Remove password from response
     delete user.password;
 
     return {
@@ -110,17 +125,21 @@ export class UsersService {
   }
 
   // ========================================
-  // NUEVOS MÉTODOS ADMINISTRATIVOS
+  // NEW ADMINISTRATIVE METHODS
   // ========================================
 
-  // Obtener todos los usuarios con filtros y paginación
+  /**
+   * Retrieves all users with filtering and pagination
+   * @param filterDto - Filter parameters (search, role, status, pagination)
+   * @returns Paginated list of users with metadata
+   */
   async findAll(filterDto: UserFilterDto) {
     try {
       const { search, role, isActive, page = 1, limit = 10 } = filterDto;
 
       const queryBuilder = this.userRepository.createQueryBuilder('user');
 
-      // Aplicar filtros
+      // Apply filters
       if (search) {
         queryBuilder.andWhere(
           '(user.email ILIKE :search OR user.fullName ILIKE :search)',
@@ -136,14 +155,14 @@ export class UsersService {
         queryBuilder.andWhere('user.isActive = :isActive', { isActive });
       }
 
-      // Paginación
+      // Pagination
       const skip = (page - 1) * limit;
       queryBuilder.skip(skip).take(limit);
 
-      // Ordenamiento por fecha de creación (más recientes primero)
+      // Sort by creation date (newest first)
       queryBuilder.orderBy('user.id', 'DESC');
 
-      // Excluir contraseñas
+      // Exclude passwords from results
       queryBuilder.select([
         'user.id',
         'user.email',
@@ -162,14 +181,19 @@ export class UsersService {
         limit,
       };
     } catch (error) {
-      console.error('[UsersService] Error al obtener usuarios:', error);
+      console.error('[UsersService] Error retrieving users:', error);
       throw new InternalServerErrorException(
         'Error al obtener la lista de usuarios',
       );
     }
   }
 
-  // Obtener usuario por ID
+  /**
+   * Retrieves a single user by ID
+   * @param id - User ID
+   * @returns User data without password
+   * @throws NotFoundException if user doesn't exist
+   */
   async findOne(id: string) {
     try {
       const user = await this.userRepository.findOne({
@@ -186,17 +210,22 @@ export class UsersService {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error('[UsersService] Error al obtener usuario:', error);
+      console.error('[UsersService] Error retrieving user:', error);
       throw new InternalServerErrorException('Error al obtener el usuario');
     }
   }
 
-  // Crear usuario desde panel administrativo
+  /**
+   * Creates a user from administrative panel
+   * @param adminCreateUserDto - User data provided by administrator
+   * @returns Created user without password
+   * @throws BadRequestException if email already exists
+   */
   async createByAdmin(adminCreateUserDto: AdminCreateUserDto) {
     try {
       const { password, ...userData } = adminCreateUserDto;
 
-      // Verificar si el email ya existe
+      // Check if email already exists
       const existingUser = await this.userRepository.findOne({
         where: { email: adminCreateUserDto.email },
       });
@@ -205,7 +234,7 @@ export class UsersService {
         throw new BadRequestException('El email ya está registrado');
       }
 
-      // Crear usuario con datos proporcionados por admin
+      // Create user with admin-provided data
       const user = this.userRepository.create({
         ...userData,
         isActive:
@@ -221,7 +250,7 @@ export class UsersService {
 
       await this.userRepository.save(user);
 
-      // Eliminar contraseña de la respuesta
+      // Remove password from response
       delete user.password;
 
       return user;
@@ -233,13 +262,20 @@ export class UsersService {
     }
   }
 
-  // Actualizar usuario
+  /**
+   * Updates an existing user
+   * @param id - User ID to update
+   * @param updateUserDto - Updated user data
+   * @returns Updated user data
+   * @throws NotFoundException if user doesn't exist
+   * @throws BadRequestException if email already exists for another user
+   */
   async update(id: string, updateUserDto: UpdateUserDto) {
     try {
-      // Verificar que el usuario existe
+      // Verify user exists
       await this.findOne(id);
 
-      // Si se está actualizando el email, verificar que no exista
+      // If updating email, check it doesn't already exist
       if (updateUserDto.email) {
         const existingUser = await this.userRepository.findOne({
           where: { email: updateUserDto.email },
@@ -250,18 +286,18 @@ export class UsersService {
         }
       }
 
-      // Preparar datos para actualizar
+      // Prepare data for update
       const updateData: any = { ...updateUserDto };
 
-      // Si se proporciona contraseña, encriptarla
+      // If password is provided, encrypt it
       if (updateUserDto.password) {
         updateData.password = bcrypt.hashSync(updateUserDto.password, 10);
       }
 
-      // Actualizar usuario
+      // Update user
       await this.userRepository.update(id, updateData);
 
-      // Retornar usuario actualizado
+      // Return updated user
       return this.findOne(id);
     } catch (error) {
       if (
@@ -270,18 +306,23 @@ export class UsersService {
       ) {
         throw error;
       }
-      console.error('[UsersService] Error al actualizar usuario:', error);
+      console.error('[UsersService] Error updating user:', error);
       throw new InternalServerErrorException('Error al actualizar el usuario');
     }
   }
 
-  // Eliminar usuario (soft delete o hard delete según prefieras)
+  /**
+   * Deletes a user (soft delete or hard delete based on preference)
+   * @param id - User ID to delete
+   * @returns Success message
+   * @throws NotFoundException if user doesn't exist
+   */
   async remove(id: string) {
     try {
-      // Verificar que el usuario existe
+      // Verify user exists
       await this.findOne(id);
 
-      // Eliminar usuario
+      // Delete user
       const result = await this.userRepository.delete(id);
 
       if (result.affected === 0) {
@@ -293,37 +334,45 @@ export class UsersService {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error('[UsersService] Error al eliminar usuario:', error);
+      console.error('[UsersService] Error deleting user:', error);
       throw new InternalServerErrorException('Error al eliminar el usuario');
     }
   }
 
-  // Cambiar estado del usuario (activar/desactivar)
+  /**
+   * Toggles user status (activate/deactivate)
+   * @param id - User ID
+   * @param isActive - New active status
+   * @returns Updated user data
+   * @throws NotFoundException if user doesn't exist
+   */
   async toggleStatus(id: string, isActive: boolean) {
     try {
-      // Verificar que el usuario existe
+      // Verify user exists
       await this.findOne(id);
 
-      // Actualizar estado
+      // Update status
       await this.userRepository.update(id, { isActive });
 
-      // Retornar usuario actualizado
+      // Return updated user
       return this.findOne(id);
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
       }
-      console.error(
-        '[UsersService] Error al cambiar estado del usuario:',
-        error,
-      );
+      console.error('[UsersService] Error changing user status:', error);
       throw new InternalServerErrorException(
         'Error al cambiar el estado del usuario',
       );
     }
   }
 
-  // Verificar si un email ya existe (útil para validaciones en frontend)
+  /**
+   * Checks if an email already exists (useful for frontend validations)
+   * @param email - Email to check
+   * @param excludeId - User ID to exclude from check (for updates)
+   * @returns True if email exists, false otherwise
+   */
   async checkEmailExists(email: string, excludeId?: string): Promise<boolean> {
     try {
       const queryBuilder = this.userRepository.createQueryBuilder('user');
@@ -336,12 +385,15 @@ export class UsersService {
       const count = await queryBuilder.getCount();
       return count > 0;
     } catch (error) {
-      console.error('[UsersService] Error al verificar email:', error);
+      console.error('[UsersService] Error checking email:', error);
       return false;
     }
   }
 
-  // Obtener estadísticas de usuarios
+  /**
+   * Retrieves user statistics for dashboard
+   * @returns User statistics including counts by status, roles, and recent users
+   */
   async getStatistics() {
     try {
       const [total, active, inactive] = await Promise.all([
@@ -350,7 +402,7 @@ export class UsersService {
         this.userRepository.count({ where: { isActive: false } }),
       ]);
 
-      // Obtener conteo por roles
+      // Get role count
       const users = await this.userRepository.find({
         select: ['roles'],
       });
@@ -362,7 +414,7 @@ export class UsersService {
         });
       });
 
-      // Usuarios recientes (últimos 5)
+      // Recent users (last 5)
       const recentUsers = await this.userRepository.find({
         order: { id: 'DESC' },
         take: 5,
@@ -377,30 +429,36 @@ export class UsersService {
         recentUsers,
       };
     } catch (error) {
-      console.error('[UsersService] Error al obtener estadísticas:', error);
+      console.error('[UsersService] Error retrieving statistics:', error);
       throw new InternalServerErrorException('Error al obtener estadísticas');
     }
   }
 
   // ========================================
-  // MÉTODO PARA AUTENTICACIÓN DISCORD
+  // DISCORD AUTHENTICATION METHOD
   // ========================================
 
+  /**
+   * Handles Discord OAuth login
+   * Creates new user account if doesn't exist, or logs in existing user
+   * @param discordUser - Discord user data from OAuth
+   * @returns Authentication result with token and user data
+   */
   async handleDiscordLogin(discordUser: any) {
     try {
       const { discordId, username, email, avatar } = discordUser;
 
-      // Buscar usuario existente por email o discordId
+      // Find existing user by email or discordId
       let user = await this.userRepository.findOne({
         where: [
           { email: email },
-          // Si tienes campo discordId en tu entidad User, usar esta línea:
+          // If you have discordId field in your User entity, use this line:
           // { discordId: discordId }
         ],
       });
 
       if (user) {
-        // Usuario existente - actualizar datos de Discord si es necesario
+        // Existing user - update Discord data if necessary
         if (!user.isActive) {
           return {
             success: false,
@@ -408,7 +466,7 @@ export class UsersService {
           };
         }
 
-        // Generar token JWT
+        // Generate JWT token
         const token = this.getJwtToken({ id: user.id });
 
         return {
@@ -424,7 +482,7 @@ export class UsersService {
           message: 'Login exitoso con Discord',
         };
       } else {
-        // Usuario nuevo - crear cuenta
+        // New user - create account
         if (!email) {
           return {
             success: false,
@@ -432,21 +490,21 @@ export class UsersService {
           };
         }
 
-        // Crear nuevo usuario con datos de Discord
+        // Create new user with Discord data
         const newUser = this.userRepository.create({
           email: email,
           fullName: username || email.split('@')[0],
-          password: '', // Sin contraseña para usuarios de Discord
+          password: '', // No password for Discord users
           isActive: true,
-          roles: ['user'], // Rol por defecto
-          // Si tienes campo discordId, agregar:
+          roles: ['user'], // Default role
+          // If you have discordId field, add:
           // discordId: discordId,
           // avatar: avatar
         });
 
         await this.userRepository.save(newUser);
 
-        // Generar token JWT
+        // Generate JWT token
         const token = this.getJwtToken({ id: newUser.id });
 
         return {
@@ -463,7 +521,7 @@ export class UsersService {
         };
       }
     } catch (error) {
-      console.error('Error en handleDiscordLogin:', error);
+      console.error('Error in handleDiscordLogin:', error);
       return {
         success: false,
         message: 'Error interno del servidor',
@@ -472,16 +530,25 @@ export class UsersService {
   }
 
   // ========================================
-  // MÉTODOS PRIVADOS
+  // PRIVATE METHODS
   // ========================================
 
-  // Método original para generar token JWT
+  /**
+   * Generates JWT token for authenticated user
+   * @param payload - JWT payload containing user ID
+   * @returns Signed JWT token
+   */
   private getJwtToken(payload: JwtPayload) {
     const token = this.jwtService.sign(payload);
     return token;
   }
 
-  // Método para manejar errores de base de datos
+  /**
+   * Handles database errors and transforms them into appropriate HTTP exceptions
+   * @param error - Database error
+   * @throws BadRequestException for duplicate key errors
+   * @throws InternalServerErrorException for other database errors
+   */
   private handleDBError(error: any): never {
     if (error.code === '23505') {
       throw new BadRequestException('Ya existe un registro con esos datos');

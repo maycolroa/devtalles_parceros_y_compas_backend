@@ -1,4 +1,6 @@
-// Interfaz que define la estructura del payload del token JWT
+/**
+ * Interface defining the structure of JWT token payload
+ */
 export interface JwtPayload {
-    id: string; // ID único del usuario
+  id: string; // User unique ID
 }

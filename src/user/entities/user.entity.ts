@@ -1,29 +1,49 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { ApiProperty } from '@nestjs/swagger';
 
-// Entidad que mapea a la tabla 'users' en la base de datos
+// Entity that maps to 'users' table in database
 @Entity('users')
 export class UserEntity {
-  // Clave primaria generada automáticamente como UUID
+  @ApiProperty({
+    description: 'Unique user identifier (UUID)',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  // Email único del usuario
+  @ApiProperty({
+    description: 'User email address (unique)',
+    example: 'john.doe@example.com',
+  })
   @Column('text', { unique: true })
   email: string;
 
-  // Contraseña encriptada (opcional para consultas)
+  @ApiProperty({
+    description: 'Encrypted user password',
+    example: '$2b$10$...',
+  })
   @Column('text')
   password?: string;
 
-  // Nombre completo del usuario
+  @ApiProperty({
+    description: 'User full name',
+    example: 'John Doe',
+  })
   @Column('text')
   fullName: string;
 
-  // Estado activo/inactivo del usuario (por defecto activo)
+  @ApiProperty({
+    description: 'User active/inactive status',
+    example: true,
+  })
   @Column('bool', { default: true })
   isActive: boolean;
 
-  // Roles del usuario (array con rol 'user' por defecto)
+  @ApiProperty({
+    description: 'User roles (array of role names)',
+    example: ['user', 'admin'],
+    type: [String],
+  })
   @Column('text', { array: true, default: ['user'] })
   roles: string[];
 }

@@ -1,46 +1,64 @@
-import { 
-  IsEmail, 
-  IsString, 
-  IsOptional, 
-  IsBoolean, 
+import {
+  IsEmail,
+  IsString,
+  IsOptional,
+  IsBoolean,
   IsArray,
-  MinLength, 
-  MaxLength, 
-  Matches 
+  MinLength,
+  MaxLength,
+  Matches,
 } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
-// DTO para validar datos de actualización de usuario
+// DTO for validating user update data
 export class UpdateUserDto {
-    // Email válido y opcional
-    @IsOptional()
-    @IsEmail()
-    @IsString()
-    email?: string;
-    
-    // Contraseña opcional con validaciones de seguridad
-    @IsOptional()
-    @IsString()
-    @MinLength(6)
-    @MaxLength(50)
-    @Matches(/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z]).*$/, {
-        message: 'La contraseña debe tener una mayúscula, una minúscula y un número',
-    })
-    password?: string;
-    
-    // Nombre completo opcional
-    @IsOptional()
-    @IsString()
-    @MinLength(3)
-    fullName?: string;
+  @ApiPropertyOptional({
+    description: 'User email address (must be unique)',
+    example: 'john.doe@example.com',
+  })
+  @IsOptional()
+  @IsEmail()
+  @IsString()
+  email?: string;
 
-    // Estado activo/inactivo opcional
-    @IsOptional()
-    @IsBoolean()
-    isActive?: boolean;
+  @ApiPropertyOptional({
+    description: 'New password (must contain uppercase, lowercase and number)',
+    example: 'MyNewSecurePassword123',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(6)
+  @MaxLength(50)
+  @Matches(/^(?=.*\d)(?=.*[A-Z])(?=.*[a-z]).*$/, {
+    message:
+      'La contraseña debe tener una mayúscula, una minúscula y un número',
+  })
+  password?: string;
 
-    // Roles opcionales (array de strings)
-    @IsOptional()
-    @IsArray()
-    @IsString({ each: true })
-    roles?: string[];
+  @ApiPropertyOptional({
+    description: 'User full name',
+    example: 'John Smith',
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  fullName?: string;
+
+  @ApiPropertyOptional({
+    description: 'User active status (only admins can modify)',
+    example: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'User roles (only admins can modify)',
+    example: ['user', 'admin'],
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  roles?: string[];
 }
