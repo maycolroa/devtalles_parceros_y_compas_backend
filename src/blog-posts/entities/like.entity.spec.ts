@@ -1,6 +1,6 @@
-import { LikeEntity } from '../like.entity';
-import { PostEntity } from '../post.entity';
-import { UserEntity } from '../../../user/entities/user.entity';
+import { LikeEntity } from './like.entity';
+import { PostEntity } from './post.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 describe('LikeEntity', () => {
   it('should create a LikeEntity instance', () => {

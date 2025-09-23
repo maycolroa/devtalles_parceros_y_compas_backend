@@ -1,6 +1,6 @@
-import { CommentEntity } from '../comment.entity';
-import { PostEntity } from '../post.entity';
-import { UserEntity } from '../../../user/entities/user.entity';
+import { CommentEntity } from './comment.entity';
+import { PostEntity } from './post.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 describe('CommentEntity', () => {
   it('should create a CommentEntity instance', () => {
