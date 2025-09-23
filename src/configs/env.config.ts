@@ -3,6 +3,7 @@ import { config } from 'dotenv';
 
 export const DEVELOPMENT = 'development';
 export const PRODUCTION = 'production';
+const TEST = 'test';
 const JWT_EXPIRES_IN_DEFAULT = '2h';
 
 const { NODE_ENV = DEVELOPMENT } = process.env;
@@ -26,7 +27,7 @@ interface IEnvVars {
   DISCORD_CALLBACK_URL: string;
 }
 
-const environmentValues = [DEVELOPMENT, PRODUCTION];
+const environmentValues = [DEVELOPMENT, PRODUCTION, TEST];
 
 const envVarsSchema = joi
   .object({

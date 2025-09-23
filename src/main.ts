@@ -5,7 +5,7 @@ import { Logger } from '@nestjs/common/services/logger.service';
 import { AppModule } from './app.module';
 import { envs } from './configs';
 
-async function bootstrap() {
+export async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   const app = await NestFactory.create(AppModule);
